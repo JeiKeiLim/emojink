@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Emojink - Interactive Prototype</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #fef7f0; color: #2d2b3d; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  /* Emoji rain canvas */
+  #emojiRain { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  #confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+
+  .container { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; padding: 30px 20px; }
+
+  /* Screen management */
+  .screen { display: none; }
+  .screen.active { display: block; animation: chaosIn 0.5s ease; }
+  @keyframes chaosIn {
+    0% { opacity: 0; transform: translateY(30px) rotate(-2deg); }
+    50% { transform: translateY(-5px) rotate(1deg); }
+    100% { opacity: 1; transform: translateY(0) rotate(0); }
+  }
+
+  /* Nav */
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; margin-bottom: 30px; }
+  .logo { font-size: 28px; font-weight: 900; color: #e85d75; cursor: pointer; animation: logoBounce 2s ease infinite; }
+  .logo span { color: #f4a259; }
+  @keyframes logoBounce { 0%,100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-3px) rotate(-2deg); } 75% { transform: translateY(-2px) rotate(1deg); } }
+  .nav-links { display: flex; gap: 16px; align-items: center; }
+  .nav-links a { color: #8b8698; text-decoration: none; font-size: 14px; font-weight: 600; transition: all 0.2s; cursor: pointer; }
+  .nav-links a:hover { color: #e85d75; transform: scale(1.1) rotate(-2deg); }
+  .btn-nav { background: #e85d75; border: none; color: #fff; padding: 10px 24px; border-radius: 30px; cursor: pointer; font-size: 13px; font-weight: 700; transition: all 0.2s; }
+  .btn-nav:hover { transform: scale(1.1) rotate(2deg); box-shadow: 0 4px 15px rgba(232,93,117,0.4); }
+  .btn-nav.secondary { background: transparent; border: 2px solid #e85d75; color: #e85d75; }
+  .user-badge { background: #fff0f3; color: #e85d75; padding: 8px 16px; border-radius: 20px; font-size: 12px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+
+  /* ===== SCREEN: LANDING ===== */
+  .hero { text-align: center; margin-bottom: 40px; }
+  .hero-emoji { font-size: 72px; animation: emojiDance 1.5s ease infinite; display: inline-block; }
+  @keyframes emojiDance {
+    0%,100% { transform: rotate(0) scale(1); }
+    20% { transform: rotate(-15deg) scale(1.2); }
+    40% { transform: rotate(10deg) scale(0.9); }
+    60% { transform: rotate(-5deg) scale(1.1); }
+    80% { transform: rotate(8deg) scale(1.05); }
+  }
+  .hero h1 { font-size: 44px; font-weight: 900; line-height: 1.3; margin: 16px 0; }
+  .hero h1 em { font-style: normal; color: #e85d75; position: relative; }
+  .hero h1 em::after { content: ''; position: absolute; bottom: -4px; left: 0; width: 100%; height: 6px; background: linear-gradient(90deg, #ffe66d, #f4a259, #e85d75, #7c6eb0, #4ecdc4); border-radius: 3px; animation: rainbowSlide 3s linear infinite; background-size: 200%; }
+  @keyframes rainbowSlide { 0% { background-position: 0%; } 100% { background-position: 200%; } }
+  .hero p { color: #8b8698; font-size: 18px; }
+  .hero-cta { margin-top: 30px; display: flex; gap: 16px; justify-content: center; }
+  .btn-big { padding: 16px 40px; border-radius: 20px; border: none; font-size: 18px; font-weight: 800; cursor: pointer; transition: all 0.2s; }
+  .btn-big:hover { transform: scale(1.08) rotate(-1deg); }
+  .btn-big.primary { background: linear-gradient(135deg, #e85d75, #f4a259); color: #fff; box-shadow: 0 6px 20px rgba(232,93,117,0.3); }
+  .btn-big.ghost { background: transparent; border: 3px solid #e85d75; color: #e85d75; }
+
+  .fun-facts { text-align: center; margin: 40px 0; padding: 20px; background: linear-gradient(135deg, #fff0f3, #fff8ee); border-radius: 20px; }
+  .fun-facts p { color: #8b8698; font-size: 14px; animation: factPulse 4s ease infinite; }
+  @keyframes factPulse { 0%,100% { opacity: 0.7; } 50% { opacity: 1; } }
+
+  /* ===== SCREEN: SIGNUP ===== */
+  .auth-card { background: #fff; border-radius: 28px; padding: 40px; box-shadow: 0 8px 40px rgba(0,0,0,0.08); max-width: 440px; margin: 0 auto; }
+  .auth-card h2 { font-size: 28px; font-weight: 900; text-align: center; margin-bottom: 8px; }
+  .auth-card .subtitle { text-align: center; color: #8b8698; font-size: 14px; margin-bottom: 28px; }
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 700; color: #c4b8d8; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 6px; }
+  .form-input { width: 100%; background: #f8f4ff; border: 2px solid #e8e2f0; border-radius: 14px; padding: 14px 18px; color: #2d2b3d; font-size: 15px; outline: none; transition: all 0.3s; }
+  .form-input:focus { border-color: #e85d75; transform: scale(1.02); box-shadow: 0 0 0 4px rgba(232,93,117,0.1); }
+  .btn-submit { width: 100%; background: linear-gradient(135deg, #e85d75, #f4a259); border: none; color: #fff; padding: 16px; border-radius: 14px; font-size: 16px; font-weight: 800; cursor: pointer; margin-top: 8px; transition: all 0.2s; }
+  .btn-submit:hover { transform: scale(1.03); }
+  .btn-submit:active { transform: scale(0.97); }
+  .auth-footer { text-align: center; margin-top: 20px; font-size: 13px; color: #8b8698; }
+  .auth-footer a { color: #e85d75; text-decoration: none; font-weight: 600; cursor: pointer; }
+
+  /* ===== SCREEN: DASHBOARD (main app) ===== */
+  .input-card { background: #fff; border-radius: 24px; padding: 28px; box-shadow: 0 4px 24px rgba(0,0,0,0.06); margin-bottom: 24px; transition: all 0.3s; }
+  .input-card:hover { transform: rotate(-0.5deg); }
+  .input-label { font-size: 11px; font-weight: 700; color: #c4b8d8; text-transform: uppercase; letter-spacing: 1.5px; margin-bottom: 10px; }
+  .input-row { display: flex; gap: 12px; }
+  .url-input { flex: 1; background: #f8f4ff; border: 2px solid #e8e2f0; border-radius: 16px; padding: 16px 20px; color: #2d2b3d; font-size: 15px; outline: none; transition: all 0.3s; }
+  .url-input:focus { border-color: #e85d75; animation: inputWiggle 0.3s ease; }
+  @keyframes inputWiggle { 0% { transform: rotate(0); } 25% { transform: rotate(-1deg); } 75% { transform: rotate(1deg); } 100% { transform: rotate(0); } }
+  .url-input::placeholder { color: #c4b8d8; }
+  .btn-shorten { background: linear-gradient(135deg, #e85d75, #f4a259); border: none; color: #fff; padding: 16px 28px; border-radius: 16px; font-size: 15px; font-weight: 800; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+  .btn-shorten:hover { transform: scale(1.08) rotate(2deg); box-shadow: 0 6px 20px rgba(232,93,117,0.4); }
+  .btn-shorten:active { transform: scale(0.95); }
+
+  .expiry-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .expiry-chip { background: #f8f4ff; border: 2px solid transparent; border-radius: 20px; padding: 8px 16px; font-size: 12px; color: #8b8698; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+  .expiry-chip:hover { transform: scale(1.1) rotate(-3deg); }
+  .expiry-chip.active { border-color: #e85d75; color: #e85d75; background: #fff0f3; animation: chipPop 0.3s ease; }
+  @keyframes chipPop { 0% { transform: scale(1); } 50% { transform: scale(1.2) rotate(5deg); } 100% { transform: scale(1); } }
+
+  /* Result card */
+  .result-card { background: #fff; border-radius: 24px; padding: 36px; box-shadow: 0 8px 40px rgba(0,0,0,0.08); text-align: center; margin-bottom: 30px; display: none; border: 3px solid #ffe66d; }
+  .result-card.show { display: block; animation: resultExplode 0.6s ease; }
+  @keyframes resultExplode {
+    0% { opacity: 0; transform: scale(0.3) rotate(-10deg); }
+    50% { transform: scale(1.1) rotate(3deg); }
+    70% { transform: scale(0.95) rotate(-1deg); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  .result-badge { display: inline-block; background: linear-gradient(135deg, #ffe66d, #f4a259); color: #2d2b3d; padding: 8px 20px; border-radius: 20px; font-size: 13px; font-weight: 800; margin-bottom: 12px; animation: badgeWiggle 1s ease infinite; }
+  @keyframes badgeWiggle { 0%,100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+  .emoji-display { font-size: 72px; margin: 16px 0; letter-spacing: 12px; animation: emojiPulse 1.5s ease infinite; }
+  @keyframes emojiPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+  .full-url-display { background: #f8f4ff; display: inline-block; padding: 12px 24px; border-radius: 14px; color: #7c6eb0; font-size: 15px; font-family: monospace; margin: 12px 0; font-weight: 700; }
+  .btn-copy { background: #2d2b3d; border: none; color: #fff; padding: 14px 32px; border-radius: 16px; cursor: pointer; font-size: 14px; font-weight: 800; margin-top: 12px; transition: all 0.2s; }
+  .btn-copy:hover { transform: scale(1.1) rotate(-2deg); background: #4ecdc4; }
+  .btn-copy:active { transform: scale(0.9); }
+  .result-meta { color: #c4b8d8; font-size: 12px; margin-top: 16px; }
+  .share-row { display: flex; gap: 10px; justify-content: center; margin-top: 16px; }
+  .share-btn { background: #f8f4ff; border: 2px solid #e8e2f0; border-radius: 12px; padding: 10px 18px; cursor: pointer; font-size: 18px; transition: all 0.2s; }
+  .share-btn:hover { transform: scale(1.2) rotate(10deg); border-color: #e85d75; }
+
+  /* My Links section */
+  .my-links h2 { font-size: 22px; font-weight: 800; margin-bottom: 16px; }
+  .my-links h2 span { color: #7c6eb0; }
+  .link-item { display: flex; align-items: center; gap: 16px; padding: 16px; background: #fff; border-radius: 16px; margin-bottom: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.04); transition: all 0.2s; cursor: pointer; }
+  .link-item:hover { transform: translateX(8px) rotate(-0.5deg); box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+  .link-emoji { font-size: 28px; letter-spacing: 4px; }
+  .link-info { flex: 1; }
+  .link-url { font-size: 13px; color: #8b8698; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px; }
+  .link-stats { text-align: right; }
+  .link-clicks { font-weight: 800; color: #e85d75; font-size: 16px; }
+  .link-date { color: #c4b8d8; font-size: 11px; }
+  .link-delete { background: none; border: none; font-size: 18px; cursor: pointer; opacity: 0.3; transition: all 0.2s; }
+  .link-delete:hover { opacity: 1; transform: scale(1.3) rotate(90deg); }
+
+  /* Trending */
+  .trending h2 { font-size: 22px; font-weight: 800; margin-bottom: 16px; }
+  .trending h2 span { color: #f4a259; }
+  .trend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .trend-card { background: #fff; border-radius: 16px; padding: 18px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); display: flex; align-items: center; gap: 14px; transition: all 0.2s; cursor: pointer; }
+  .trend-card:hover { transform: translateY(-4px) rotate(1deg); box-shadow: 0 8px 24px rgba(0,0,0,0.08); }
+  .trend-rank { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 14px; }
+  .trend-rank.r1 { background: #fff0f3; color: #e85d75; animation: rankPulse 2s ease infinite; }
+  .trend-rank.r2 { background: #fff8ee; color: #f4a259; animation: rankPulse 2s ease 0.3s infinite; }
+  .trend-rank.r3 { background: #f0f0ff; color: #7c6eb0; animation: rankPulse 2s ease 0.6s infinite; }
+  .trend-rank.r4 { background: #e8faf8; color: #4ecdc4; animation: rankPulse 2s ease 0.9s infinite; }
+  @keyframes rankPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.15); } }
+  .trend-emoji { font-size: 24px; letter-spacing: 3px; }
+  .trend-meta { flex: 1; text-align: right; }
+  .trend-clicks { font-weight: 800; color: #2d2b3d; font-size: 15px; }
+  .trend-time { color: #c4b8d8; font-size: 11px; }
+
+  /* ===== SCREEN: ANALYTICS ===== */
+  .analytics-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+  .analytics-header h2 { font-size: 24px; font-weight: 900; }
+  .analytics-emoji { font-size: 36px; letter-spacing: 6px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 24px; }
+  .stat-card { background: #fff; border-radius: 18px; padding: 24px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.04); transition: all 0.3s; }
+  .stat-card:hover { transform: translateY(-4px) rotate(-1deg); }
+  .stat-number { font-size: 32px; font-weight: 900; background: linear-gradient(135deg, #e85d75, #f4a259); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .stat-label { font-size: 12px; color: #8b8698; margin-top: 4px; font-weight: 600; }
+  .chart-placeholder { background: #fff; border-radius: 18px; padding: 30px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); margin-bottom: 16px; }
+  .chart-title { font-size: 14px; font-weight: 700; margin-bottom: 16px; color: #2d2b3d; }
+  .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; padding: 0 10px; }
+  .chart-bar { flex: 1; background: linear-gradient(to top, #e85d75, #f4a259); border-radius: 6px 6px 0 0; transition: all 0.3s; min-height: 8px; }
+  .chart-bar:hover { background: linear-gradient(to top, #7c6eb0, #4ecdc4); transform: scaleY(1.1); }
+  .chart-labels { display: flex; gap: 6px; padding: 6px 10px 0; }
+  .chart-label { flex: 1; text-align: center; font-size: 9px; color: #c4b8d8; }
+  .referrer-list { background: #fff; border-radius: 18px; padding: 24px; box-shadow: 0 2px 12px rgba(0,0,0,0.04); }
+  .referrer-item { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0eef5; }
+  .referrer-item:last-child { border: none; }
+  .referrer-name { font-weight: 600; font-size: 14px; }
+  .referrer-bar-bg { flex: 1; margin: 0 20px; height: 8px; background: #f8f4ff; border-radius: 4px; overflow: hidden; }
+  .referrer-bar { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #e85d75, #f4a259); }
+  .referrer-pct { font-weight: 700; font-size: 13px; color: #e85d75; }
+
+  .design-label { position: fixed; top: 10px; right: 10px; background: #e85d75; color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 11px; font-weight: 700; z-index: 10000; }
+  .screen-indicator { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; z-index: 10000; }
+  .screen-dot { width: 10px; height: 10px; border-radius: 50%; background: #e8e2f0; cursor: pointer; transition: all 0.2s; }
+  .screen-dot.active { background: #e85d75; transform: scale(1.3); }
+  .screen-dot:hover { transform: scale(1.5); }
+</style>
+</head>
+<body>
+<canvas id="emojiRain"></canvas>
+<canvas id="confetti"></canvas>
+<div class="design-label">PROTOTYPE: Click through!</div>
+
+<div class="container">
+  <!-- NAV (changes per screen) -->
+  <nav id="nav-landing">
+    <div class="logo" onclick="goTo('landing')">emoji<span>nk</span></div>
+    <div class="nav-links">
+      <a onclick="goTo('dashboard')">Trending</a>
+      <button class="btn-nav secondary" onclick="goTo('login')">Log In</button>
+      <button class="btn-nav" onclick="goTo('signup')">Sign Up</button>
+    </div>
+  </nav>
+  <nav id="nav-app" style="display:none">
+    <div class="logo" onclick="goTo('dashboard')">emoji<span>nk</span></div>
+    <div class="nav-links">
+      <a onclick="goTo('dashboard')">Create</a>
+      <a onclick="goTo('mylinks')">My Links</a>
+      <a onclick="goTo('trending')">Trending</a>
+      <div class="user-badge">&#x1F44B; funky@example.com</div>
+    </div>
+  </nav>
+
+  <!-- SCREEN: LANDING -->
+  <div id="screen-landing" class="screen active">
+    <div class="hero">
+      <div class="hero-emoji">&#x1F517;&#x2728;&#x1F680;</div>
+      <h1>Make links <em>unforgettable</em></h1>
+      <p>Paste a URL. Get emoji magic. Share the chaos.</p>
+      <div class="hero-cta">
+        <button class="btn-big primary" onclick="goTo('signup')">Get Started Free</button>
+        <button class="btn-big ghost" onclick="goTo('trending')">See Trending</button>
+      </div>
+    </div>
+    <div class="fun-facts">
+      <p>&#x1F4A1; Fun fact: The average emoji URL gets 3x more clicks than boring text links!</p>
+    </div>
+  </div>
+
+  <!-- SCREEN: SIGNUP -->
+  <div id="screen-signup" class="screen">
+    <div class="auth-card">
+      <h2>Join the party &#x1F389;</h2>
+      <p class="subtitle">Create your account and start shortening!</p>
+      <div class="form-group">
+        <label>Email</label>
+        <input class="form-input" type="email" placeholder="your@email.com" value="funky@example.com"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input class="form-input" type="password" placeholder="Min 8 characters" value="12345678"/>
+      </div>
+      <div class="form-group">
+        <label>Confirm Password</label>
+        <input class="form-input" type="password" placeholder="Type it again!" value="12345678"/>
+      </div>
+      <button class="btn-submit" onclick="goTo('dashboard')">Create My Account &#x1F680;</button>
+      <div class="auth-footer">Already have an account? <a onclick="goTo('login')">Log in</a></div>
+    </div>
+  </div>
+
+  <!-- SCREEN: LOGIN -->
+  <div id="screen-login" class="screen">
+    <div class="auth-card">
+      <h2>Welcome back &#x1F44B;</h2>
+      <p class="subtitle">Let's make more emoji links!</p>
+      <div class="form-group">
+        <label>Email</label>
+        <input class="form-input" type="email" placeholder="your@email.com" value="funky@example.com"/>
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input class="form-input" type="password" placeholder="Your password" value="12345678"/>
+      </div>
+      <button class="btn-submit" onclick="goTo('dashboard')">Let Me In &#x1F511;</button>
+      <div class="auth-footer">New here? <a onclick="goTo('signup')">Sign up free</a></div>
+    </div>
+  </div>
+
+  <!-- SCREEN: DASHBOARD (CREATE LINK) -->
+  <div id="screen-dashboard" class="screen">
+    <div class="input-card">
+      <div class="input-label">Paste your boring URL</div>
+      <div class="input-row">
+        <input class="url-input" id="urlInput" type="url" placeholder="https://that-super-long-url-nobody-remembers.com/..." value="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit"/>
+        <button class="btn-shorten" onclick="createLink()">Make Magic &#x2728;</button>
+      </div>
+      <div class="expiry-row">
+        <span class="expiry-chip" onclick="pickExpiry(this)">1h</span>
+        <span class="expiry-chip" onclick="pickExpiry(this)">24h</span>
+        <span class="expiry-chip" onclick="pickExpiry(this)">7d</span>
+        <span class="expiry-chip" onclick="pickExpiry(this)">30d</span>
+        <span class="expiry-chip active" onclick="pickExpiry(this)">Forever</span>
+      </div>
+    </div>
+
+    <div class="result-card" id="result">
+      <div class="result-badge">YOUR LINK IS ALIVE!</div>
+      <div class="emoji-display" id="resultEmoji">&#x1F43B;&#x1F352;&#x26A1;</div>
+      <div class="full-url-display" id="resultUrl">localhost:8080/&#x1F43B;&#x1F352;&#x26A1;</div>
+      <br>
+      <button class="btn-copy" id="copyBtn" onclick="copyLink()">Copy to Clipboard &#x1F4CB;</button>
+      <div class="result-meta">Created just now &middot; Never expires</div>
+      <div class="share-row">
+        <button class="share-btn" title="Share card">&#x1F4F8;</button>
+        <button class="share-btn" onclick="goTo('analytics')" title="View analytics">&#x1F4CA;</button>
+      </div>
+    </div>
+
+    <div class="trending" style="margin-top:30px">
+      <h2>What's <span>hot</span> right now</h2>
+      <div class="trend-grid">
+        <div class="trend-card"><div class="trend-rank r1">1</div><span class="trend-emoji">&#x1F525;&#x1F60E;</span><div class="trend-meta"><div class="trend-clicks">12.8k</div><div class="trend-time">2h ago</div></div></div>
+        <div class="trend-card"><div class="trend-rank r2">2</div><span class="trend-emoji">&#x1F984;&#x1F308;</span><div class="trend-meta"><div class="trend-clicks">8.4k</div><div class="trend-time">5h ago</div></div></div>
+        <div class="trend-card"><div class="trend-rank r3">3</div><span class="trend-emoji">&#x1F355;&#x1F37A;&#x1F3AE;</span><div class="trend-meta"><div class="trend-clicks">5.1k</div><div class="trend-time">1d ago</div></div></div>
+        <div class="trend-card"><div class="trend-rank r4">4</div><span class="trend-emoji">&#x1F431;&#x1F4BB;</span><div class="trend-meta"><div class="trend-clicks">3.9k</div><div class="trend-time">2d ago</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: MY LINKS -->
+  <div id="screen-mylinks" class="screen">
+    <div class="my-links">
+      <h2>My <span>Links</span> &#x1F517;</h2>
+      <div class="link-item" onclick="goTo('analytics')">
+        <span class="link-emoji">&#x1F43B;&#x1F352;&#x26A1;</span>
+        <div class="link-info"><div class="link-url">docs.google.com/spreadsheets/d/1BxiM...</div></div>
+        <div class="link-stats"><div class="link-clicks">247 clicks</div><div class="link-date">Today</div></div>
+        <button class="link-delete" onclick="event.stopPropagation()">&#x1F5D1;</button>
+      </div>
+      <div class="link-item">
+        <span class="link-emoji">&#x1F308;&#x1F680;</span>
+        <div class="link-info"><div class="link-url">github.com/JeiKeiLim/awesome-project</div></div>
+        <div class="link-stats"><div class="link-clicks">1,832 clicks</div><div class="link-date">2 days ago</div></div>
+        <button class="link-delete" onclick="event.stopPropagation()">&#x1F5D1;</button>
+      </div>
+      <div class="link-item">
+        <span class="link-emoji">&#x1F37A;&#x1F3B5;&#x1F3AE;</span>
+        <div class="link-info"><div class="link-url">youtube.com/watch?v=dQw4w9WgXcQ</div></div>
+        <div class="link-stats"><div class="link-clicks">42,069 clicks</div><div class="link-date">1 week ago</div></div>
+        <button class="link-delete" onclick="event.stopPropagation()">&#x1F5D1;</button>
+      </div>
+      <div class="link-item">
+        <span class="link-emoji">&#x1F4A1;&#x1F525;</span>
+        <div class="link-info"><div class="link-url">notion.so/my-startup-idea-deck</div></div>
+        <div class="link-stats"><div class="link-clicks">89 clicks</div><div class="link-date">3 days ago &middot; Expires in 4d</div></div>
+        <button class="link-delete" onclick="event.stopPropagation()">&#x1F5D1;</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: TRENDING -->
+  <div id="screen-trending" class="screen">
+    <div class="trending">
+      <h2>Trending <span>Now</span> &#x1F525;</h2>
+      <div class="trend-grid">
+        <div class="trend-card"><div class="trend-rank r1">1</div><span class="trend-emoji">&#x1F525;&#x1F60E;</span><div class="trend-meta"><div class="trend-clicks">12,847</div><div class="trend-time">2h ago</div></div></div>
+        <div class="trend-card"><div class="trend-rank r2">2</div><span class="trend-emoji">&#x1F984;&#x1F308;</span><div class="trend-meta"><div class="trend-clicks">8,392</div><div class="trend-time">5h ago</div></div></div>
+        <div class="trend-card"><div class="trend-rank r3">3</div><span class="trend-emoji">&#x1F355;&#x1F37A;&#x1F3AE;</span><div class="trend-meta"><div class="trend-clicks">5,120</div><div class="trend-time">1d ago</div></div></div>
+        <div class="trend-card"><div class="trend-rank r4">4</div><span class="trend-emoji">&#x1F431;&#x1F4BB;</span><div class="trend-meta"><div class="trend-clicks">3,891</div><div class="trend-time">2d ago</div></div></div>
+        <div class="trend-card"><div class="trend-rank r1">5</div><span class="trend-emoji">&#x1F92F;&#x1F4A5;&#x1F30D;</span><div class="trend-meta"><div class="trend-clicks">2,455</div><div class="trend-time">3d ago</div></div></div>
+        <div class="trend-card"><div class="trend-rank r2">6</div><span class="trend-emoji">&#x1F37A;&#x1F3B5;&#x1F3AE;</span><div class="trend-meta"><div class="trend-clicks">1,337</div><div class="trend-time">5d ago</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SCREEN: ANALYTICS -->
+  <div id="screen-analytics" class="screen">
+    <div class="analytics-header">
+      <div>
+        <h2>Link Analytics</h2>
+        <span style="color:#8b8698; font-size:13px;">docs.google.com/spreadsheets/d/1BxiM...</span>
+      </div>
+      <div class="analytics-emoji">&#x1F43B;&#x1F352;&#x26A1;</div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-number">247</div><div class="stat-label">Total Clicks</div></div>
+      <div class="stat-card"><div class="stat-number">18</div><div class="stat-label">Today</div></div>
+      <div class="stat-card"><div class="stat-number">12</div><div class="stat-label">Countries</div></div>
+    </div>
+
+    <div class="chart-placeholder">
+      <div class="chart-title">Clicks over time (last 7 days)</div>
+      <div class="chart-bars">
+        <div class="chart-bar" style="height:35%"></div>
+        <div class="chart-bar" style="height:52%"></div>
+        <div class="chart-bar" style="height:45%"></div>
+        <div class="chart-bar" style="height:78%"></div>
+        <div class="chart-bar" style="height:62%"></div>
+        <div class="chart-bar" style="height:90%"></div>
+        <div class="chart-bar" style="height:100%"></div>
+      </div>
+      <div class="chart-labels">
+        <span class="chart-label">Apr 3</span><span class="chart-label">Apr 4</span><span class="chart-label">Apr 5</span><span class="chart-label">Apr 6</span><span class="chart-label">Apr 7</span><span class="chart-label">Apr 8</span><span class="chart-label">Apr 9</span>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+      <div class="referrer-list">
+        <div class="chart-title">Top Referrers</div>
+        <div class="referrer-item"><span class="referrer-name">Direct</span><div class="referrer-bar-bg"><div class="referrer-bar" style="width:65%"></div></div><span class="referrer-pct">65%</span></div>
+        <div class="referrer-item"><span class="referrer-name">Twitter/X</span><div class="referrer-bar-bg"><div class="referrer-bar" style="width:20%"></div></div><span class="referrer-pct">20%</span></div>
+        <div class="referrer-item"><span class="referrer-name">Slack</span><div class="referrer-bar-bg"><div class="referrer-bar" style="width:10%"></div></div><span class="referrer-pct">10%</span></div>
+        <div class="referrer-item"><span class="referrer-name">Other</span><div class="referrer-bar-bg"><div class="referrer-bar" style="width:5%"></div></div><span class="referrer-pct">5%</span></div>
+      </div>
+      <div class="referrer-list">
+        <div class="chart-title">Devices</div>
+        <div class="referrer-item"><span class="referrer-name">Mobile</span><div class="referrer-bar-bg"><div class="referrer-bar" style="width:58%"></div></div><span class="referrer-pct">58%</span></div>
+        <div class="referrer-item"><span class="referrer-name">Desktop</span><div class="referrer-bar-bg"><div class="referrer-bar" style="width:35%"></div></div><span class="referrer-pct">35%</span></div>
+        <div class="referrer-item"><span class="referrer-name">Tablet</span><div class="referrer-bar-bg"><div class="referrer-bar" style="width:7%"></div></div><span class="referrer-pct">7%</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Screen navigation dots -->
+<div class="screen-indicator" id="dots"></div>
+
+<script>
+const screens = ['landing','signup','login','dashboard','mylinks','trending','analytics'];
+const authScreens = ['dashboard','mylinks','trending','analytics'];
+let currentScreen = 'landing';
+
+function goTo(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  currentScreen = id;
+
+  // Toggle nav
+  const isApp = authScreens.includes(id);
+  document.getElementById('nav-landing').style.display = isApp ? 'none' : 'flex';
+  document.getElementById('nav-app').style.display = isApp ? 'flex' : 'none';
+
+  // Update dots
+  updateDots();
+}
+
+function updateDots() {
+  const container = document.getElementById('dots');
+  container.innerHTML = '';
+  screens.forEach(s => {
+    const dot = document.createElement('div');
+    dot.className = 'screen-dot' + (s === currentScreen ? ' active' : '');
+    dot.onclick = () => goTo(s);
+    dot.title = s;
+    container.appendChild(dot);
+  });
+}
+
+function pickExpiry(el) {
+  document.querySelectorAll('.expiry-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+}
+
+const emojiSets = [
+  ['\u{1F43B}','\u{1F352}','\u{26A1}'],
+  ['\u{1F680}','\u{1F31F}','\u{1F389}'],
+  ['\u{1F984}','\u{1F308}'],
+  ['\u{1F525}','\u{1F60E}','\u{1F4A5}'],
+  ['\u{1F37A}','\u{1F3B5}','\u{1F3AE}','\u{1F355}']
+];
+
+function createLink() {
+  const set = emojiSets[Math.floor(Math.random() * emojiSets.length)];
+  const emoji = set.join('');
+  document.getElementById('resultEmoji').textContent = emoji;
+  document.getElementById('resultUrl').textContent = 'localhost:8080/' + emoji;
+  document.getElementById('result').classList.add('show');
+  fireConfetti();
+}
+
+function copyLink() {
+  const btn = document.getElementById('copyBtn');
+  btn.textContent = 'Copied! \u{1F389}';
+  btn.style.background = '#4ecdc4';
+  setTimeout(() => { btn.textContent = 'Copy to Clipboard \u{1F4CB}'; btn.style.background = '#2d2b3d'; }, 2000);
+}
+
+// Confetti
+const confettiCanvas = document.getElementById('confetti');
+const confettiCtx = confettiCanvas.getContext('2d');
+let confettiParticles = [];
+
+function resizeConfetti() {
+  confettiCanvas.width = window.innerWidth;
+  confettiCanvas.height = window.innerHeight;
+}
+resizeConfetti();
+window.addEventListener('resize', resizeConfetti);
+
+function fireConfetti() {
+  const colors = ['#e85d75','#f4a259','#ffe66d','#4ecdc4','#7c6eb0','#ff6b6b'];
+  for (let i = 0; i < 120; i++) {
+    confettiParticles.push({
+      x: window.innerWidth / 2 + (Math.random() - 0.5) * 200,
+      y: window.innerHeight / 2,
+      vx: (Math.random() - 0.5) * 20,
+      vy: (Math.random() - 1) * 18 - 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      size: Math.random() * 8 + 4,
+      rotation: Math.random() * 360,
+      rotSpeed: (Math.random() - 0.5) * 15,
+      life: 1
+    });
+  }
+  if (!confettiRunning) animateConfetti();
+}
+
+let confettiRunning = false;
+function animateConfetti() {
+  confettiRunning = true;
+  confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  confettiParticles.forEach(p => {
+    p.x += p.vx;
+    p.vy += 0.5;
+    p.y += p.vy;
+    p.rotation += p.rotSpeed;
+    p.life -= 0.008;
+    confettiCtx.save();
+    confettiCtx.translate(p.x, p.y);
+    confettiCtx.rotate(p.rotation * Math.PI / 180);
+    confettiCtx.globalAlpha = Math.max(0, p.life);
+    confettiCtx.fillStyle = p.color;
+    confettiCtx.fillRect(-p.size/2, -p.size/2, p.size, p.size * 0.6);
+    confettiCtx.restore();
+  });
+  confettiParticles = confettiParticles.filter(p => p.life > 0);
+  if (confettiParticles.length > 0) {
+    requestAnimationFrame(animateConfetti);
+  } else {
+    confettiRunning = false;
+    confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+  }
+}
+
+// Emoji rain background
+const rainCanvas = document.getElementById('emojiRain');
+const rainCtx = rainCanvas.getContext('2d');
+let rainEmojis = [];
+const emojiPool = ['\u{1F680}','\u{1F31F}','\u{1F389}','\u{1F525}','\u{1F984}','\u{1F308}','\u{1F355}','\u{1F431}','\u{26A1}','\u{1F352}','\u{1F43B}','\u{1F3AE}','\u{1F37A}','\u{1F4A5}','\u{1F60E}','\u{1F92F}'];
+
+function resizeRain() {
+  rainCanvas.width = window.innerWidth;
+  rainCanvas.height = window.innerHeight;
+}
+resizeRain();
+window.addEventListener('resize', resizeRain);
+
+function spawnRainEmoji() {
+  rainEmojis.push({
+    x: Math.random() * rainCanvas.width,
+    y: -30,
+    emoji: emojiPool[Math.floor(Math.random() * emojiPool.length)],
+    speed: Math.random() * 1 + 0.3,
+    size: Math.random() * 16 + 12,
+    wobble: Math.random() * Math.PI * 2,
+    wobbleSpeed: Math.random() * 0.02 + 0.01,
+    opacity: Math.random() * 0.15 + 0.05
+  });
+}
+
+function animateRain() {
+  rainCtx.clearRect(0, 0, rainCanvas.width, rainCanvas.height);
+  if (Math.random() < 0.08) spawnRainEmoji();
+  rainEmojis.forEach(e => {
+    e.y += e.speed;
+    e.wobble += e.wobbleSpeed;
+    e.x += Math.sin(e.wobble) * 0.5;
+    rainCtx.globalAlpha = e.opacity;
+    rainCtx.font = e.size + 'px serif';
+    rainCtx.fillText(e.emoji, e.x, e.y);
+  });
+  rainEmojis = rainEmojis.filter(e => e.y < rainCanvas.height + 40);
+  rainCtx.globalAlpha = 1;
+  requestAnimationFrame(animateRain);
+}
+animateRain();
+
+updateDots();
+</script>
+</body>
+</html>

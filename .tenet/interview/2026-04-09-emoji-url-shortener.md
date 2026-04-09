@@ -2,13 +2,13 @@
 
 Date: 2026-04-09
 Mode: Full
-Rounds: 1
+Rounds: 2
 
 ## Clarity Score
-- Goal: [pending validation]
-- Constraints: [pending validation]
-- Success criteria: [pending validation]
-- **Total: [pending validation] / 0.8 required**
+- Goal: 1.0 (weight 0.4)
+- Constraints: 1.0 (weight 0.3)
+- Success criteria: 1.0 (weight 0.3)
+- **Total: 1.0 / 0.8 required — PASSED**
 
 ## Round 1
 
@@ -68,5 +68,44 @@ Rounds: 1
 - Analytics data retention policy
 - Password requirements and reset flow details
 
+## Round 2 (Gap Resolution)
+
+### Questions Asked
+
+13. **[Security - Rate Limits]** What rate limits should apply?
+    > Generous: 50 links/hour per user, 300 redirects/min per IP.
+
+14. **[Edge Cases - Emoji Set]** Which emoji set for generating short codes?
+    > Curated safe set (~200 emojis) — hand-picked emoji that render consistently across platforms and are URL-safe (no skin tones, flags, or ZWJ sequences).
+
+15. **[Data - Retention]** How long should analytics data be retained?
+    > Forever — never delete analytics data.
+
+16. **[Security - Password]** Password requirements and account recovery?
+    > Simple: min 8 chars, no password reset flow (MVP simplicity).
+
+17. **[Scope - Acceptance Criteria]** Confirm core acceptance criteria?
+    > Confirmed 9 acceptance criteria:
+    > 1. User can sign up with email/password (min 8 chars)
+    > 2. User can paste a URL and receive a 2-5 emoji short link
+    > 3. Anyone clicking the emoji link gets redirected to the original URL
+    > 4. User can see click analytics with timeline, referrer, device, and geo data
+    > 5. User can set preset expiration on links (1h, 24h, 7d, 30d, never)
+    > 6. User experiences confetti/animations/sounds on link creation
+    > 7. Homepage shows a public trending leaderboard of most-clicked links
+    > 8. One-click copy-to-clipboard of the emoji link
+    > 9. User dashboard to view, delete, and manage their own links
+
+### Decisions Made (Round 2)
+- Generous rate limits: 50 links/hour/user, 300 redirects/min/IP
+- Curated emoji set (~200 URL-safe, cross-platform consistent emojis)
+- Analytics data retained forever
+- Simple password policy (min 8 chars), no reset flow
+- 9 concrete acceptance criteria confirmed
+- Added: copy-to-clipboard and link management dashboard
+
+### Remaining Ambiguities
+- None — all gaps resolved.
+
 ## Summary
-Build a public-facing emoji URL shortener ("Emojink" or similar) that turns any URL into a fun emoji-based short link. Users sign up with email/password, paste a URL, and get an auto-generated emoji code (2-5 emojis). The service features confetti animations, sound effects, shareable visual cards, and a trending leaderboard. Analytics include click counts, timelines, referrer/device info, and geographic heatmaps. Links can expire on preset durations. Tech stack: FastAPI + React/TS + Redis + PostgreSQL, all in Docker Compose, served at localhost:8080.
+Build a public-facing emoji URL shortener that turns any URL into a fun emoji-based short link. Users sign up with email/password (min 8 chars, no reset flow), paste a URL, and get an auto-generated emoji code (2-5 emojis from a curated ~200 URL-safe set, variable-length with retry on collision). The service features confetti animations, sound effects, shareable visual cards, and a trending leaderboard. Users can manage their links via a dashboard with one-click copy-to-clipboard. Analytics include click counts over time, referrer/device info, and geographic heatmaps — retained forever. Links can expire on preset durations (1h, 24h, 7d, 30d, never). Rate limits: 50 links/hour/user, 300 redirects/min/IP. Tech stack: FastAPI (Python) + React (TypeScript) + Redis + PostgreSQL, all self-contained in Docker Compose, served at localhost:8080.

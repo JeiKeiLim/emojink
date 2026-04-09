@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design C: Retro Arcade</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #111; color: #0f0; font-family: 'Courier New', monospace; min-height: 100vh; }
+
+  /* Scanline effect */
+  body::after { content: ''; position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; background: repeating-linear-gradient(0deg, transparent 0px, rgba(0,0,0,0.1) 2px, transparent 4px); z-index: 1000; }
+
+  .container { max-width: 800px; margin: 0 auto; padding: 40px 20px; position: relative; }
+
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; margin-bottom: 40px; border-bottom: 2px solid #0f03; }
+  .logo { font-family: 'Press Start 2P', monospace; font-size: 18px; color: #0f0; text-shadow: 0 0 10px #0f0, 0 0 20px #0f0; }
+  .nav-links { display: flex; gap: 20px; align-items: center; }
+  .nav-links a { color: #0a0; text-decoration: none; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; }
+  .nav-links a:hover { color: #0f0; text-shadow: 0 0 8px #0f0; }
+  .btn-login { background: transparent; border: 2px solid #0f0; color: #0f0; padding: 8px 20px; cursor: pointer; font-family: 'Courier New', monospace; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s; }
+  .btn-login:hover { background: #0f0; color: #111; }
+
+  /* Hero */
+  .hero { text-align: center; margin-bottom: 40px; padding: 30px 0; }
+  .hero-art { font-size: 11px; line-height: 1.2; color: #0a0; margin-bottom: 20px; white-space: pre; }
+  .hero h1 { font-family: 'Press Start 2P', monospace; font-size: 20px; color: #0f0; text-shadow: 0 0 15px #0f0; line-height: 1.6; }
+  .hero h1 .blink { animation: blink 1s step-end infinite; }
+  .hero p { color: #0a0; font-size: 14px; margin-top: 16px; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  /* Input */
+  .input-card { border: 2px solid #0f03; padding: 24px; margin-bottom: 30px; background: rgba(0,255,0,0.02); }
+  .prompt-line { color: #0a0; font-size: 12px; margin-bottom: 8px; }
+  .input-row { display: flex; gap: 12px; }
+  .url-input { flex: 1; background: #000; border: 1px solid #0f03; padding: 14px 16px; color: #0f0; font-family: 'Courier New', monospace; font-size: 14px; outline: none; caret-color: #0f0; }
+  .url-input:focus { border-color: #0f0; box-shadow: 0 0 10px rgba(0,255,0,0.2); }
+  .url-input::placeholder { color: #060; }
+  .btn-shorten { background: #0f0; border: none; color: #111; padding: 14px 24px; font-family: 'Press Start 2P', monospace; font-size: 10px; cursor: pointer; text-transform: uppercase; transition: all 0.2s; }
+  .btn-shorten:hover { background: #fff; box-shadow: 0 0 20px #0f0; }
+
+  .expiry-row { display: flex; gap: 6px; margin-top: 12px; }
+  .expiry-chip { background: transparent; border: 1px solid #0f03; padding: 6px 14px; font-size: 11px; color: #060; cursor: pointer; font-family: 'Courier New', monospace; transition: all 0.2s; }
+  .expiry-chip.active { border-color: #0f0; color: #0f0; text-shadow: 0 0 5px #0f0; }
+
+  /* Result */
+  .result-card { border: 2px solid #ff0; padding: 30px; text-align: center; margin-bottom: 40px; display: none; background: rgba(255,255,0,0.02); }
+  .result-card.show { display: block; animation: glitch 0.3s ease; }
+  .result-header { font-family: 'Press Start 2P', monospace; font-size: 10px; color: #ff0; text-shadow: 0 0 10px #ff0; margin-bottom: 16px; letter-spacing: 2px; }
+  .emoji-link { font-size: 56px; margin: 16px 0; letter-spacing: 12px; filter: drop-shadow(0 0 10px rgba(255,255,0,0.5)); }
+  .full-url { color: #0a0; font-size: 13px; margin: 12px 0; padding: 8px; background: #000; border: 1px solid #0f03; display: inline-block; }
+  .btn-copy { background: #ff0; border: none; color: #111; padding: 10px 24px; font-family: 'Press Start 2P', monospace; font-size: 9px; cursor: pointer; text-transform: uppercase; }
+  @keyframes glitch { 0% { transform: translate(-2px, 2px); } 25% { transform: translate(2px, -2px); } 50% { transform: translate(-1px, -1px); } 75% { transform: translate(1px, 1px); } 100% { transform: translate(0); } }
+
+  /* High Scores (Trending) */
+  .trending { margin-top: 40px; }
+  .trending h2 { font-family: 'Press Start 2P', monospace; font-size: 14px; color: #ff0; text-shadow: 0 0 10px #ff0; margin-bottom: 20px; }
+  .score-table { width: 100%; border-collapse: collapse; }
+  .score-table th { text-align: left; color: #060; font-size: 10px; padding: 8px; border-bottom: 1px solid #0f03; text-transform: uppercase; letter-spacing: 2px; }
+  .score-table td { padding: 12px 8px; border-bottom: 1px solid #0f01; font-size: 13px; }
+  .score-rank { color: #ff0; font-family: 'Press Start 2P', monospace; font-size: 10px; }
+  .score-emoji { font-size: 22px; letter-spacing: 4px; }
+  .score-clicks { color: #0f0; font-weight: bold; text-shadow: 0 0 5px #0f0; }
+  .score-time { color: #060; font-size: 11px; }
+
+  .design-label { position: fixed; top: 10px; right: 10px; background: #0f0; color: #111; padding: 6px 14px; border-radius: 0; font-size: 12px; font-weight: 700; z-index: 1001; font-family: 'Press Start 2P', monospace; }
+</style>
+</head>
+<body>
+<div class="design-label">C: ARCADE</div>
+<div class="container">
+  <nav>
+    <div class="logo">EMOJINK</div>
+    <div class="nav-links">
+      <a href="#">High Scores</a>
+      <a href="#">My Links</a>
+      <button class="btn-login">INSERT COIN</button>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <div class="hero-art">
+ _____ __  __  ___      _ ___ _  _ _  __
+| ____|  \/  |/ _ \    | |_ _| \| | |/ /
+|  _| | |\/| | | | |_  | || || .` | ' /
+| |___| |  | | |_| | |_| || || |\  | . \
+|_____|_|  |_|\___/ \___/|___|_| \_|_|\_\
+    </div>
+    <h1>SHORTEN URLS<br>WITH EMOJI POWER<span class="blink">_</span></h1>
+    <p>&gt; PRESS START TO PLAY</p>
+  </div>
+
+  <div class="input-card">
+    <div class="prompt-line">&gt; ENTER TARGET URL:</div>
+    <div class="input-row">
+      <input class="url-input" type="url" placeholder="https://..." value="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit"/>
+      <button class="btn-shorten" onclick="showResult()">EXECUTE</button>
+    </div>
+    <div class="expiry-row">
+      <span class="expiry-chip">1H</span>
+      <span class="expiry-chip">24H</span>
+      <span class="expiry-chip">7D</span>
+      <span class="expiry-chip">30D</span>
+      <span class="expiry-chip active">INF</span>
+    </div>
+  </div>
+
+  <div class="result-card" id="result">
+    <div class="result-header">LINK GENERATED</div>
+    <div class="emoji-link">&#x1F47E;&#x1F3AE;&#x1F680;</div>
+    <div class="full-url">localhost:8080/&#x1F47E;&#x1F3AE;&#x1F680;</div>
+    <br><br>
+    <button class="btn-copy">COPY CODE</button>
+  </div>
+
+  <div class="trending">
+    <h2>HIGH SCORES</h2>
+    <table class="score-table">
+      <thead>
+        <tr><th>Rank</th><th>Code</th><th>Clicks</th><th>Time</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="score-rank">01</span></td>
+          <td><span class="score-emoji">&#x1F525;&#x1F60E;</span></td>
+          <td><span class="score-clicks">12,847</span></td>
+          <td><span class="score-time">2H AGO</span></td>
+        </tr>
+        <tr>
+          <td><span class="score-rank">02</span></td>
+          <td><span class="score-emoji">&#x1F984;&#x1F308;</span></td>
+          <td><span class="score-clicks">8,392</span></td>
+          <td><span class="score-time">5H AGO</span></td>
+        </tr>
+        <tr>
+          <td><span class="score-rank">03</span></td>
+          <td><span class="score-emoji">&#x1F355;&#x1F37A;&#x1F3AE;</span></td>
+          <td><span class="score-clicks">5,120</span></td>
+          <td><span class="score-time">1D AGO</span></td>
+        </tr>
+        <tr>
+          <td><span class="score-rank">04</span></td>
+          <td><span class="score-emoji">&#x1F431;&#x1F4BB;</span></td>
+          <td><span class="score-clicks">3,891</span></td>
+          <td><span class="score-time">2D AGO</span></td>
+        </tr>
+        <tr>
+          <td><span class="score-rank">05</span></td>
+          <td><span class="score-emoji">&#x1F92F;&#x1F4A5;&#x1F30D;</span></td>
+          <td><span class="score-clicks">2,455</span></td>
+          <td><span class="score-time">3D AGO</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+function showResult() {
+  document.getElementById('result').classList.add('show');
+}
+document.querySelectorAll('.expiry-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.expiry-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>

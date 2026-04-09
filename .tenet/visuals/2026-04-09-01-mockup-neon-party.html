@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design A: Neon Party</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: #0a0a1a; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; min-height: 100vh; overflow-x: hidden; }
+
+  /* Animated gradient background */
+  .bg-glow { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: radial-gradient(circle at 20% 50%, rgba(120,0,255,0.15) 0%, transparent 50%), radial-gradient(circle at 80% 20%, rgba(255,0,150,0.1) 0%, transparent 50%), radial-gradient(circle at 50% 80%, rgba(0,200,255,0.1) 0%, transparent 50%); z-index: 0; }
+
+  .container { position: relative; z-index: 1; max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+
+  /* Nav */
+  nav { display: flex; justify-content: space-between; align-items: center; padding: 16px 0; margin-bottom: 60px; }
+  .logo { font-size: 28px; font-weight: 900; background: linear-gradient(135deg, #ff006e, #8338ec, #3a86ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .nav-links { display: flex; gap: 24px; align-items: center; }
+  .nav-links a { color: #a0a0c0; text-decoration: none; font-size: 14px; transition: color 0.2s; }
+  .nav-links a:hover { color: #fff; }
+  .btn-login { background: rgba(131,56,236,0.2); border: 1px solid #8338ec; color: #c4a0ff; padding: 8px 20px; border-radius: 24px; cursor: pointer; font-size: 13px; }
+
+  /* Hero */
+  .hero { text-align: center; margin-bottom: 50px; }
+  .hero h1 { font-size: 48px; font-weight: 900; line-height: 1.2; margin-bottom: 16px; }
+  .hero h1 span { background: linear-gradient(135deg, #ff006e, #fb5607, #ffbe0b, #3a86ff, #8338ec); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .hero p { color: #8888aa; font-size: 18px; }
+
+  /* URL Input */
+  .input-card { background: rgba(20,20,40,0.8); border: 1px solid rgba(131,56,236,0.3); border-radius: 20px; padding: 32px; margin-bottom: 40px; backdrop-filter: blur(10px); }
+  .input-row { display: flex; gap: 12px; }
+  .url-input { flex: 1; background: rgba(10,10,30,0.8); border: 1px solid rgba(100,100,140,0.3); border-radius: 12px; padding: 16px 20px; color: #fff; font-size: 16px; outline: none; transition: border-color 0.3s; }
+  .url-input:focus { border-color: #8338ec; }
+  .url-input::placeholder { color: #555577; }
+  .btn-shorten { background: linear-gradient(135deg, #8338ec, #ff006e); border: none; color: #fff; padding: 16px 32px; border-radius: 12px; font-size: 16px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: transform 0.2s, box-shadow 0.3s; }
+  .btn-shorten:hover { transform: scale(1.05); box-shadow: 0 0 30px rgba(131,56,236,0.5); }
+
+  /* Expiration selector */
+  .expiry-row { display: flex; gap: 8px; margin-top: 16px; }
+  .expiry-chip { background: rgba(50,50,80,0.5); border: 1px solid rgba(100,100,140,0.2); border-radius: 20px; padding: 6px 16px; font-size: 12px; color: #8888aa; cursor: pointer; transition: all 0.2s; }
+  .expiry-chip.active { background: rgba(131,56,236,0.3); border-color: #8338ec; color: #c4a0ff; }
+
+  /* Result */
+  .result-card { background: rgba(20,20,40,0.8); border: 1px solid rgba(58,134,255,0.3); border-radius: 20px; padding: 32px; text-align: center; margin-bottom: 40px; display: none; }
+  .result-card.show { display: block; animation: fadeUp 0.5s ease; }
+  .emoji-link { font-size: 56px; margin: 16px 0; letter-spacing: 8px; }
+  .full-url { color: #8888aa; font-size: 13px; margin-bottom: 16px; word-break: break-all; }
+  .btn-copy { background: rgba(58,134,255,0.2); border: 1px solid #3a86ff; color: #7cb8ff; padding: 10px 24px; border-radius: 12px; cursor: pointer; font-size: 14px; transition: all 0.2s; }
+  .btn-copy:hover { background: rgba(58,134,255,0.4); }
+
+  /* Trending */
+  .trending { margin-top: 50px; }
+  .trending h2 { font-size: 24px; font-weight: 800; margin-bottom: 20px; background: linear-gradient(135deg, #ffbe0b, #ff006e); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .trend-item { display: flex; align-items: center; gap: 16px; padding: 16px; background: rgba(20,20,40,0.6); border-radius: 12px; margin-bottom: 8px; border: 1px solid rgba(100,100,140,0.1); transition: border-color 0.2s; }
+  .trend-item:hover { border-color: rgba(131,56,236,0.4); }
+  .trend-rank { font-size: 20px; font-weight: 900; color: #555577; width: 30px; }
+  .trend-emoji { font-size: 28px; letter-spacing: 4px; }
+  .trend-info { flex: 1; }
+  .trend-clicks { color: #ffbe0b; font-weight: 700; font-size: 14px; }
+  .trend-label { color: #555577; font-size: 11px; }
+
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  .design-label { position: fixed; top: 10px; right: 10px; background: #8338ec; color: #fff; padding: 6px 14px; border-radius: 8px; font-size: 12px; font-weight: 700; z-index: 100; }
+</style>
+</head>
+<body>
+<div class="bg-glow"></div>
+<div class="design-label">Design A: Neon Party</div>
+<div class="container">
+  <nav>
+    <div class="logo">emojink</div>
+    <div class="nav-links">
+      <a href="#">Trending</a>
+      <a href="#">My Links</a>
+      <button class="btn-login">Sign In</button>
+    </div>
+  </nav>
+
+  <div class="hero">
+    <h1>Shorten URLs with <span>Emoji Magic</span></h1>
+    <p>Turn boring links into fun, shareable emoji codes</p>
+  </div>
+
+  <div class="input-card">
+    <div class="input-row">
+      <input class="url-input" type="url" placeholder="Paste your looong URL here..." value="https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit"/>
+      <button class="btn-shorten" onclick="showResult()">Shorten It!</button>
+    </div>
+    <div class="expiry-row">
+      <span class="expiry-chip">1 hour</span>
+      <span class="expiry-chip">24 hours</span>
+      <span class="expiry-chip">7 days</span>
+      <span class="expiry-chip">30 days</span>
+      <span class="expiry-chip active">Never</span>
+    </div>
+  </div>
+
+  <div class="result-card" id="result">
+    <p style="color:#3a86ff; font-size:13px; font-weight:600;">YOUR EMOJI LINK IS READY!</p>
+    <div class="emoji-link">&#x1F680;&#x1F31F;&#x1F389;</div>
+    <div class="full-url">localhost:8080/&#x1F680;&#x1F31F;&#x1F389;</div>
+    <button class="btn-copy">Copy to Clipboard</button>
+    <p style="color:#555577; font-size:12px; margin-top:12px;">Created just now &middot; Never expires</p>
+  </div>
+
+  <div class="trending">
+    <h2>Trending Now</h2>
+    <div class="trend-item">
+      <span class="trend-rank">1</span>
+      <span class="trend-emoji">&#x1F525;&#x1F60E;</span>
+      <div class="trend-info"><span class="trend-clicks">12,847 clicks</span><br><span class="trend-label">Created 2 hours ago</span></div>
+    </div>
+    <div class="trend-item">
+      <span class="trend-rank">2</span>
+      <span class="trend-emoji">&#x1F984;&#x1F308;</span>
+      <div class="trend-info"><span class="trend-clicks">8,392 clicks</span><br><span class="trend-label">Created 5 hours ago</span></div>
+    </div>
+    <div class="trend-item">
+      <span class="trend-rank">3</span>
+      <span class="trend-emoji">&#x1F355;&#x1F37A;&#x1F3AE;</span>
+      <div class="trend-info"><span class="trend-clicks">5,120 clicks</span><br><span class="trend-label">Created yesterday</span></div>
+    </div>
+    <div class="trend-item">
+      <span class="trend-rank">4</span>
+      <span class="trend-emoji">&#x1F431;&#x1F4BB;</span>
+      <div class="trend-info"><span class="trend-clicks">3,891 clicks</span><br><span class="trend-label">Created 2 days ago</span></div>
+    </div>
+    <div class="trend-item">
+      <span class="trend-rank">5</span>
+      <span class="trend-emoji">&#x1F92F;&#x1F4A5;&#x1F30D;</span>
+      <div class="trend-info"><span class="trend-clicks">2,455 clicks</span><br><span class="trend-label">Created 3 days ago</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+function showResult() {
+  document.getElementById('result').classList.add('show');
+}
+document.querySelectorAll('.expiry-chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('.expiry-chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+  });
+});
+</script>
+</body>
+</html>
