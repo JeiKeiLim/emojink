@@ -273,3 +273,156 @@ async def test_legacy_post_api_links_still_works(
     assert listing.status_code == 200
     codes = [row["emoji_code"] for row in listing.json()["links"]]
     assert body["emoji_code"] in codes
+
+
+# --------------------------------------------------------------------------- #
+# Regression tests for the 3 defects fixed in commit 0a59a5a
+# (IntegrityError retry, confirm cleanup on failure, atomic reroll cap)
+# --------------------------------------------------------------------------- #
+
+
+async def test_persist_link_retries_on_emoji_collision(
+    client: AsyncClient,
+    _isolate,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """_persist_link must retry once on UNIQUE collision and still succeed.
+
+    Calls ``_persist_link`` directly with a session whose ``commit`` raises
+    IntegrityError on the first invocation, then delegates to the real commit.
+    A successful return with a regenerated emoji proves the internal retry
+    branch runs.
+    """
+    from types import SimpleNamespace
+
+    from sqlalchemy.exc import IntegrityError
+
+    from app.routers.links import _persist_link
+
+    user_info = await _register(client)
+    test_sessionmaker = _isolate
+
+    redis_conn: Any = None
+    async for r in get_redis():
+        redis_conn = r
+        break
+    assert redis_conn is not None
+
+    # Detached stand-in: _persist_link only reads ``user.id``, so we avoid
+    # attaching a real User row to the session — rollback would otherwise
+    # expire its attributes and break the retry branch's ``user.id`` access.
+    user_stub = SimpleNamespace(id=UUID(user_info["user_id"]))
+
+    async with test_sessionmaker() as session:
+        original_commit = session.commit
+        call_count = {"n": 0}
+
+        async def flaky_commit() -> None:
+            call_count["n"] += 1
+            if call_count["n"] == 1:
+                raise IntegrityError(
+                    "INSERT INTO links", {}, Exception("duplicate key")
+                )
+            await original_commit()
+
+        monkeypatch.setattr(session, "commit", flaky_commit)
+
+        seed_code = "🟥🟧🟨🟩"  # the retry will regenerate past this
+        link = await _persist_link(
+            db=session,
+            redis_client=redis_conn,
+            user=user_stub,  # type: ignore[arg-type]
+            url="https://example.com/retry",
+            emoji_code=seed_code,
+            expires_at=None,
+            reroll_count=0,
+        )
+
+    assert link is not None
+    # The retry branch must have fired (raise, rollback, regen, commit).
+    assert call_count["n"] >= 2
+    assert link.emoji_code != seed_code
+    assert link.original_url == "https://example.com/retry"
+
+
+async def test_confirm_failure_deletes_candidate(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """If _persist_link raises, the Redis candidate must be cleaned up.
+
+    A second confirm attempt must get 404 (not a duplicate persist attempt),
+    proving the except-Exception branch deleted the candidate.
+    """
+    user = await _register(client)
+
+    cand = await client.post(
+        "/api/links/candidate",
+        headers=user["auth"],
+        json={"url": "https://example.com/fail"},
+    )
+    assert cand.status_code == 201, cand.text
+    candidate_id = cand.json()["data"]["candidate_id"]
+
+    async def _boom(*args: Any, **kwargs: Any) -> Any:
+        raise RuntimeError("simulated persist failure")
+
+    monkeypatch.setattr(links_module, "_persist_link", _boom)
+
+    # ASGITransport re-raises unhandled server exceptions to the client,
+    # so the first confirm surfaces RuntimeError rather than a 500 response.
+    # The observable guarantee we care about is post-raise cleanup.
+    with pytest.raises(RuntimeError, match="simulated persist failure"):
+        await client.post(
+            f"/api/links/candidate/{candidate_id}/confirm",
+            headers=user["auth"],
+        )
+
+    # Candidate must have been deleted — verify directly via Redis.
+    async for r in get_redis():
+        assert await r.get(f"candidate:{candidate_id}") is None
+        break
+
+    # And a client retry must now get a clean 404 envelope.
+    second = await client.post(
+        f"/api/links/candidate/{candidate_id}/confirm",
+        headers=user["auth"],
+    )
+    assert second.status_code == 404, second.text
+    assert second.json()["error"]["code"] == "not_found"
+
+
+async def test_concurrent_reroll_respects_cap(client: AsyncClient) -> None:
+    """5 parallel rerolls on one candidate must not exceed the 3-reroll cap."""
+    import asyncio
+
+    user = await _register(client)
+
+    cand = await client.post(
+        "/api/links/candidate",
+        headers=user["auth"],
+        json={"url": "https://example.com/race"},
+    )
+    assert cand.status_code == 201, cand.text
+    candidate_id = cand.json()["data"]["candidate_id"]
+
+    async def _do_reroll():
+        return await client.post(
+            f"/api/links/candidate/{candidate_id}/reroll",
+            headers=user["auth"],
+        )
+
+    results = await asyncio.gather(
+        *[_do_reroll() for _ in range(5)], return_exceptions=True
+    )
+    statuses = [r.status_code for r in results if hasattr(r, "status_code")]
+    successes = sum(1 for s in statuses if s in (200, 201))
+    assert successes <= 3, (
+        f"Expected <=3 successful rerolls, got {successes} (statuses={statuses})"
+    )
+
+    final = await client.post(
+        f"/api/links/candidate/{candidate_id}/reroll",
+        headers=user["auth"],
+    )
+    if final.status_code in (200, 201):
+        assert final.json()["data"]["rerolls_remaining"] >= 0
