@@ -62,6 +62,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     )
     localStorage.setItem('emojink_token', res.data.access_token)
     localStorage.setItem('emojink_user', JSON.stringify(res.data.user))
+    try {
+      sessionStorage.removeItem('emojink_username_claim_skip')
+    } catch {
+      /* ignore */
+    }
     setUser(res.data.user)
   }, [])
 
@@ -72,6 +77,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     )
     localStorage.setItem('emojink_token', res.data.access_token)
     localStorage.setItem('emojink_user', JSON.stringify(res.data.user))
+    try {
+      sessionStorage.removeItem('emojink_username_claim_skip')
+    } catch {
+      /* ignore */
+    }
     setUser(res.data.user)
   }, [])
 
