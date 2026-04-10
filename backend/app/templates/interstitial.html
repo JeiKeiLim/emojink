@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>{{ destination_title }} · Emojink</title>
+
+<meta property="og:title" content="{{ destination_title }}" />
+<meta property="og:description" content="{{ emoji_code }} · {{ click_count }} clicks · shared on Emojink" />
+<meta property="og:image" content="{{ og_image_url }}" />
+<meta property="og:url" content="{{ original_url }}" />
+<meta property="og:type" content="website" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="{{ destination_title }}" />
+<meta name="twitter:description" content="{{ emoji_code }} · {{ click_count }} clicks · shared on Emojink" />
+<meta name="twitter:image" content="{{ og_image_url }}" />
+
+<style>
+  :root {
+    --coral: #e85d75;
+    --orange: #f4a259;
+    --purple: #7c6eb0;
+    --teal: #4ecdc4;
+    --yellow: #ffe66d;
+    --red: #ff6b6b;
+    --bg: #fef7f0;
+    --card: #ffffff;
+    --text: #2d2b3d;
+    --muted: #8b8698;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 32px 16px;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .frame {
+    background: linear-gradient(135deg, #fff5ee 0%, #fef7f0 100%);
+    border-radius: 20px;
+    padding: 32px 20px;
+    width: 100%;
+    max-width: 440px;
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 12px 40px rgba(124, 110, 176, 0.12);
+  }
+  .confetti-bg {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    font-size: 22px;
+    opacity: 0.3;
+  }
+  .confetti-bg span {
+    position: absolute;
+    animation: float 6s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0); }
+    50% { transform: translateY(-20px) rotate(15deg); }
+  }
+  .emoji-hero {
+    font-size: 72px;
+    text-align: center;
+    line-height: 1;
+    margin: 12px 0 20px;
+    animation: bounce 1.6s ease-in-out infinite;
+    position: relative;
+  }
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  .destination {
+    text-align: center;
+    margin-bottom: 18px;
+    position: relative;
+  }
+  .destination .host {
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .destination .title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text);
+    margin-top: 4px;
+    word-break: break-word;
+  }
+  .meta-row {
+    display: flex;
+    justify-content: space-around;
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 20px;
+    padding: 12px 0;
+    border-top: 1px dashed #f0eae0;
+    border-bottom: 1px dashed #f0eae0;
+    position: relative;
+  }
+  .meta-row div { text-align: center; }
+  .meta-row strong {
+    display: block;
+    color: var(--text);
+    font-size: 16px;
+  }
+  .countdown {
+    text-align: center;
+    font-size: 13px;
+    color: var(--muted);
+    margin: 16px 0;
+    position: relative;
+  }
+  .countdown strong { color: var(--coral); }
+  .reactions {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 18px 0;
+    position: relative;
+  }
+  .react-btn {
+    background: white;
+    border: 2px solid transparent;
+    border-radius: 20px;
+    padding: 10px 14px;
+    cursor: pointer;
+    font-size: 20px;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: transform 0.15s;
+    font-family: inherit;
+  }
+  .react-btn:hover {
+    transform: scale(1.1) rotate(-3deg);
+    border-color: var(--teal);
+  }
+  .react-btn[disabled] { cursor: default; opacity: 0.7; }
+  .react-btn .count {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .skip {
+    text-align: center;
+    margin-top: 24px;
+    position: relative;
+  }
+  .skip a {
+    color: var(--purple);
+    font-size: 13px;
+    text-decoration: none;
+    border-bottom: 1px dashed var(--purple);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .emoji-hero,
+    .confetti-bg span {
+      animation: none !important;
+    }
+    .react-btn { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="frame" role="main">
+  <div class="confetti-bg" aria-hidden="true">
+    <span style="top: 10%; left: 15%;">🎉</span>
+    <span style="top: 22%; right: 12%; animation-delay: 1s;">✨</span>
+    <span style="top: 60%; left: 8%; animation-delay: 2s;">💫</span>
+    <span style="top: 75%; right: 20%; animation-delay: 0.5s;">🎊</span>
+  </div>
+
+  <div class="emoji-hero">{{ emoji_code }}</div>
+
+  <div class="destination">
+    <div class="host">heading to</div>
+    <div class="title">{{ destination_title }}</div>
+    <div class="host" style="margin-top: 6px;">{{ destination_host }}</div>
+  </div>
+
+  <div class="meta-row">
+    <div><strong>{{ click_count }}</strong>clicks</div>
+    <div><strong id="reaction-total">{{ reaction_total }}</strong>reactions</div>
+    <div><strong>{{ creator_display }}</strong>creator</div>
+  </div>
+
+  <div class="countdown">
+    redirecting in <strong id="countdown-value">1.5s</strong> ·
+    <span style="color: var(--purple);">react first?</span>
+  </div>
+
+  <div class="reactions" id="reaction-row" data-link-id="{{ link_id }}">
+    <button type="button" class="react-btn" data-emoji="🔥">🔥 <span class="count">0</span></button>
+    <button type="button" class="react-btn" data-emoji="😍">😍 <span class="count">0</span></button>
+    <button type="button" class="react-btn" data-emoji="🤯">🤯 <span class="count">0</span></button>
+    <button type="button" class="react-btn" data-emoji="💯">💯 <span class="count">0</span></button>
+    <button type="button" class="react-btn" data-emoji="🎯">🎯 <span class="count">0</span></button>
+  </div>
+
+  <div class="skip">
+    <a id="skip-link" href="{{ original_url }}" rel="noopener noreferrer">skip →</a>
+  </div>
+</div>
+
+<script id="emojink-data" type="application/json">{"original_url": "{{ original_url }}", "link_id": "{{ link_id }}"}</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('emojink-data').textContent);
+  var targetUrl = data.original_url;
+  var linkId = data.link_id;
+
+  var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var delayMs = prefersReduced ? 300 : 1500;
+
+  var countdownEl = document.getElementById('countdown-value');
+  if (countdownEl) {
+    countdownEl.textContent = (delayMs / 1000).toFixed(1) + 's';
+  }
+
+  var redirected = false;
+  function go() {
+    if (redirected) return;
+    redirected = true;
+    window.location.replace(targetUrl);
+  }
+  setTimeout(go, delayMs);
+
+  var skipLink = document.getElementById('skip-link');
+  if (skipLink) {
+    skipLink.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      go();
+    });
+  }
+
+  var row = document.getElementById('reaction-row');
+  if (row) {
+    var buttons = row.querySelectorAll('.react-btn');
+    Array.prototype.forEach.call(buttons, function (btn) {
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        var emoji = btn.getAttribute('data-emoji');
+        var countEl = btn.querySelector('.count');
+        var previous = parseInt(countEl.textContent, 10) || 0;
+        countEl.textContent = (previous + 1).toString();
+        btn.setAttribute('disabled', 'disabled');
+        try {
+          fetch('/api/links/' + encodeURIComponent(linkId) + '/reactions', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ emoji: emoji }),
+            keepalive: true
+          }).catch(function () {
+            countEl.textContent = previous.toString();
+            btn.removeAttribute('disabled');
+          });
+        } catch (e) {
+          countEl.textContent = previous.toString();
+          btn.removeAttribute('disabled');
+        }
+      });
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
