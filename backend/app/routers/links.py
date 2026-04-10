@@ -35,6 +35,7 @@ from fastapi import (
 )
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import get_current_user
@@ -120,6 +121,10 @@ async def _fetch_destination_metadata(link_id: UUID) -> None:
         logger.exception("destination metadata fetch failed for %s", link_id)
 
 
+class PersistLinkError(Exception):
+    """Raised when we cannot persist a link even after a collision retry."""
+
+
 async def _persist_link(
     db: AsyncSession,
     redis_client: redis.Redis,
@@ -131,20 +136,36 @@ async def _persist_link(
 ) -> Link:
     """Insert a new row into ``links`` and populate the redirect cache.
 
-    Sets ``created_with_max_reroll = (reroll_count == MAX_REROLLS)`` so the
-    badge evaluator can award the "reroll-junkie" badge.
+    On a rare emoji-code UNIQUE collision, rollback, regenerate once, and
+    retry. If the retry also collides, raise :class:`PersistLinkError` so the
+    caller can return a 500 envelope instead of leaking a stack trace.
     """
-    link = Link(
-        user_id=user.id,
-        emoji_code=emoji_code,
-        original_url=url,
-        expires_at=expires_at,
-        created_with_max_reroll=(reroll_count == MAX_REROLLS),
-    )
-    db.add(link)
-    await db.commit()
-    await db.refresh(link)
+    attempt_code = emoji_code
+    link: Link | None = None
+    for attempt in range(2):
+        link = Link(
+            user_id=user.id,
+            emoji_code=attempt_code,
+            original_url=url,
+            expires_at=expires_at,
+            created_with_max_reroll=(reroll_count == MAX_REROLLS),
+        )
+        db.add(link)
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()
+            if attempt == 0:
+                attempt_code = await generate_emoji_code(db)
+                continue
+            raise PersistLinkError(
+                "Could not generate a unique emoji code"
+            ) from None
+        await db.refresh(link)
+        break
 
+    assert link is not None  # loop always assigns or raises
+    emoji_code = attempt_code
     cache_key = f"link:{emoji_code}"
     if expires_at is not None:
         ttl_seconds = int((expires_at - datetime.utcnow()).total_seconds())
@@ -242,36 +263,51 @@ async def reroll_candidate(
     current_user: User = Depends(get_current_user),
     redis_client: redis.Redis = Depends(get_redis),
 ) -> JSONResponse:
-    loaded = await _load_candidate(redis_client, candidate_id, current_user)
-    if isinstance(loaded, JSONResponse):
-        return loaded
-    payload, remaining_ttl = loaded
-
-    if int(payload.get("reroll_count", 0)) >= MAX_REROLLS:
+    # Concurrency guard: a NX lock serializes concurrent rerolls on the same
+    # candidate, so two near-simultaneous clicks cannot both read reroll_count=N
+    # and both write N+1, which would defeat the 3-cap.
+    lock_key = f"candidate:{candidate_id}:lock"
+    acquired = await redis_client.set(lock_key, "1", nx=True, ex=5)
+    if not acquired:
         return _error_envelope(
-            "max_rerolls",
-            "No rerolls remaining for this candidate",
-            status.HTTP_400_BAD_REQUEST,
+            "reroll_in_progress",
+            "Another reroll is already in progress for this candidate",
+            status.HTTP_409_CONFLICT,
         )
 
-    preferred_length = await _get_user_preferred_length(db, current_user.id)
-    new_code = await generate_emoji_code(db, preferred_length=preferred_length)
-    payload["emoji_code"] = new_code
-    payload["reroll_count"] = int(payload.get("reroll_count", 0)) + 1
+    try:
+        loaded = await _load_candidate(redis_client, candidate_id, current_user)
+        if isinstance(loaded, JSONResponse):
+            return loaded
+        payload, remaining_ttl = loaded
 
-    await redis_client.set(
-        _candidate_key(candidate_id),
-        json.dumps(payload),
-        ex=max(1, remaining_ttl),
-    )
+        if int(payload.get("reroll_count", 0)) >= MAX_REROLLS:
+            return _error_envelope(
+                "max_rerolls",
+                "No rerolls remaining for this candidate",
+                status.HTTP_400_BAD_REQUEST,
+            )
 
-    return _envelope(
-        data={
-            "candidate_id": candidate_id,
-            "emoji_code": new_code,
-            "rerolls_remaining": MAX_REROLLS - payload["reroll_count"],
-        }
-    )
+        preferred_length = await _get_user_preferred_length(db, current_user.id)
+        new_code = await generate_emoji_code(db, preferred_length=preferred_length)
+        payload["emoji_code"] = new_code
+        payload["reroll_count"] = int(payload.get("reroll_count", 0)) + 1
+
+        await redis_client.set(
+            _candidate_key(candidate_id),
+            json.dumps(payload),
+            ex=max(1, remaining_ttl),
+        )
+
+        return _envelope(
+            data={
+                "candidate_id": candidate_id,
+                "emoji_code": new_code,
+                "rerolls_remaining": MAX_REROLLS - payload["reroll_count"],
+            }
+        )
+    finally:
+        await redis_client.delete(lock_key)
 
 
 @router.post("/candidate/{candidate_id}/confirm")
@@ -288,15 +324,29 @@ async def confirm_candidate(
     payload, _ = loaded
 
     expires_at = _compute_expires_at(payload.get("expiration"))
-    link = await _persist_link(
-        db=db,
-        redis_client=redis_client,
-        user=current_user,
-        url=payload["url"],
-        emoji_code=payload["emoji_code"],
-        expires_at=expires_at,
-        reroll_count=int(payload.get("reroll_count", 0)),
-    )
+    try:
+        link = await _persist_link(
+            db=db,
+            redis_client=redis_client,
+            user=current_user,
+            url=payload["url"],
+            emoji_code=payload["emoji_code"],
+            expires_at=expires_at,
+            reroll_count=int(payload.get("reroll_count", 0)),
+        )
+    except PersistLinkError:
+        await redis_client.delete(_candidate_key(candidate_id))
+        return _error_envelope(
+            "persist_failed",
+            "Could not generate a unique emoji code",
+            status.HTTP_500_INTERNAL_SERVER_ERROR,
+        )
+    except Exception:
+        # Defect 2: any persist failure must not leave the candidate live
+        # for up to 600s so a client retry gets 404 instead of a second
+        # persist attempt.
+        await redis_client.delete(_candidate_key(candidate_id))
+        raise
 
     await redis_client.delete(_candidate_key(candidate_id))
     background_tasks.add_task(_fetch_destination_metadata, link.id)
@@ -335,15 +385,24 @@ async def create_link_legacy(
     emoji_code = await generate_emoji_code(db, preferred_length=preferred_length)
     expires_at = _compute_expires_at(body.expiration)
 
-    link = await _persist_link(
-        db=db,
-        redis_client=redis_client,
-        user=current_user,
-        url=str(body.url),
-        emoji_code=emoji_code,
-        expires_at=expires_at,
-        reroll_count=0,
-    )
+    try:
+        link = await _persist_link(
+            db=db,
+            redis_client=redis_client,
+            user=current_user,
+            url=str(body.url),
+            emoji_code=emoji_code,
+            expires_at=expires_at,
+            reroll_count=0,
+        )
+    except PersistLinkError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail={
+                "code": "persist_failed",
+                "message": "Could not generate a unique emoji code",
+            },
+        ) from exc
     background_tasks.add_task(_fetch_destination_metadata, link.id)
     return link
 
