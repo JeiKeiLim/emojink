@@ -1,5 +1,8 @@
 import { useState, useEffect } from 'react'
 import { api } from '../contexts/AuthContext'
+import CopyButton from '../components/CopyButton'
+
+const LINK_BASE = 'localhost:8080'
 
 interface TrendingItem {
   emoji_code: string
@@ -93,6 +96,13 @@ export default function TrendingPage() {
                 <span className="trending-card-time">
                   {timeAgo(item.created_at)}
                 </span>
+              </div>
+              <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center' }}>
+                <CopyButton
+                  url={`${LINK_BASE}/${item.emoji_code}`}
+                  ariaLabel={`Copy trending link ${item.emoji_code}`}
+                  stopPropagation
+                />
               </div>
             </div>
           ))}

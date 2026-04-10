@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, Link as RouterLink } from 'react-router-dom'
 import { api } from '../contexts/AuthContext'
+import CopyButton from '../components/CopyButton'
+
+const LINK_BASE = 'localhost:8080'
 
 interface LinkItem {
   id: string
@@ -135,17 +138,27 @@ export default function MyLinksPage() {
                       )}
                     </div>
                   </div>
-                  <button
-                    className="mylinks-delete-btn"
-                    title="Delete link"
-                    disabled={deletingId === link.id}
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setConfirmDeleteId(link.id)
-                    }}
+                  <div
+                    style={{ display: 'flex', gap: 8, alignItems: 'center' }}
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    🗑️
-                  </button>
+                    <CopyButton
+                      url={`${LINK_BASE}/${link.emoji_code}`}
+                      ariaLabel={`Copy link ${link.emoji_code}`}
+                      stopPropagation
+                    />
+                    <button
+                      className="mylinks-delete-btn"
+                      title="Delete link"
+                      disabled={deletingId === link.id}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setConfirmDeleteId(link.id)
+                      }}
+                    >
+                      🗑️
+                    </button>
+                  </div>
                 </div>
               )
             })}

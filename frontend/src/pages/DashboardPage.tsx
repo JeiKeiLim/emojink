@@ -3,6 +3,7 @@ import { useAuth } from '../contexts/AuthContext'
 import { api } from '../contexts/AuthContext'
 import { useSound } from '../contexts/SoundContext'
 import Confetti from '../components/Confetti'
+import CopyButton from '../components/CopyButton'
 import EmojiRain from '../components/EmojiRain'
 import ShareCard from '../components/ShareCard'
 
@@ -37,7 +38,6 @@ export default function DashboardPage() {
   const [error, setError] = useState('')
   const [result, setResult] = useState<CreatedLink | null>(null)
   const [confettiActive, setConfettiActive] = useState(false)
-  const [copied, setCopied] = useState(false)
   const [trending, setTrending] = useState<TrendingItem[]>([])
   const [showShareCard, setShowShareCard] = useState(false)
 
@@ -64,15 +64,6 @@ export default function DashboardPage() {
     } finally {
       setLoading(false)
     }
-  }
-
-  async function handleCopy() {
-    if (!result) return
-    const fullUrl = `localhost:8080/${result.emoji_code}`
-    await navigator.clipboard.writeText(fullUrl)
-    playWhoosh()
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
   }
 
   function handleReset() {
@@ -143,9 +134,14 @@ export default function DashboardPage() {
               <div className="result-emoji">{result.emoji_code}</div>
               <div className="result-url">{fullUrl}</div>
 
-              <button className="btn-primary" onClick={handleCopy} style={{ marginBottom: 12 }}>
-                {copied ? 'Copied! 🎉' : 'Copy to Clipboard 📋'}
-              </button>
+              <div style={{ marginBottom: 12, display: 'flex', justifyContent: 'center' }}>
+                <CopyButton
+                  url={fullUrl}
+                  ariaLabel="Copy emoji link to clipboard"
+                  label="Copy to Clipboard"
+                  onCopied={playWhoosh}
+                />
+              </div>
 
               <div className="share-row">
                 <a
