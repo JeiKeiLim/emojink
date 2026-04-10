@@ -267,3 +267,47 @@ async def test_interstitial_escapes_user_controlled_title(
 async def test_interstitial_unknown_emoji_returns_404(client: AsyncClient) -> None:
     resp = await client.get("/🦕🦖🦎")
     assert resp.status_code == 404
+
+
+async def test_interstitial_shows_per_emoji_reaction_counts(
+    client: AsyncClient,
+) -> None:
+    """Reaction counts shown on the interstitial must reflect DB state per emoji."""
+    user = await _register(client)
+    link = await _create_link(client, user["auth"], "https://example.com/rx")
+    emoji = link["emoji_code"]
+    link_id = link["id"]
+
+    # Post one fire reaction and one love reaction. IP-hash dedupe will
+    # collapse repeats, so we rely on distinct emojis to prove per-emoji
+    # grouping (both must surface a non-zero count).
+    fire_resp = await client.post(
+        f"/api/links/{link_id}/reactions", json={"emoji": "🔥"}
+    )
+    assert fire_resp.status_code in (200, 201), fire_resp.text
+    love_resp = await client.post(
+        f"/api/links/{link_id}/reactions", json={"emoji": "😍"}
+    )
+    assert love_resp.status_code in (200, 201), love_resp.text
+
+    await _clear_interstitial_cache(emoji)
+
+    resp = await client.get(f"/{emoji}")
+    assert resp.status_code == 200, resp.text
+    body = resp.text
+
+    import re
+
+    fire_match = re.search(r'data-emoji="🔥">🔥 <span class="count">(\d+)</span>', body)
+    love_match = re.search(r'data-emoji="😍">😍 <span class="count">(\d+)</span>', body)
+    assert fire_match is not None, "fire button count span not found"
+    assert love_match is not None, "love button count span not found"
+    assert int(fire_match.group(1)) >= 1, f"fire count should be >= 1, got {fire_match.group(1)}"
+    assert int(love_match.group(1)) >= 1, f"love count should be >= 1, got {love_match.group(1)}"
+
+    # Untouched emojis must still render a zero (proving per-emoji lookup works).
+    mindblown_match = re.search(
+        r'data-emoji="🤯">🤯 <span class="count">(\d+)</span>', body
+    )
+    assert mindblown_match is not None
+    assert int(mindblown_match.group(1)) == 0

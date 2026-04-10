@@ -202,11 +202,9 @@
   </div>
 
   <div class="reactions" id="reaction-row" data-link-id="{{ link_id }}">
-    <button type="button" class="react-btn" data-emoji="🔥">🔥 <span class="count">0</span></button>
-    <button type="button" class="react-btn" data-emoji="😍">😍 <span class="count">0</span></button>
-    <button type="button" class="react-btn" data-emoji="🤯">🤯 <span class="count">0</span></button>
-    <button type="button" class="react-btn" data-emoji="💯">💯 <span class="count">0</span></button>
-    <button type="button" class="react-btn" data-emoji="🎯">🎯 <span class="count">0</span></button>
+    {% for e in ['🔥', '😍', '🤯', '💯', '🎯'] %}
+    <button type="button" class="react-btn" data-emoji="{{ e }}">{{ e }} <span class="count">{{ reaction_counts.get(e, 0) }}</span></button>
+    {% endfor %}
   </div>
 
   <div class="skip">

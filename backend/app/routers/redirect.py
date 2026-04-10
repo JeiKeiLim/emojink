@@ -75,6 +75,17 @@ async def _render_interstitial(
     )
     reaction_total = int(reaction_total_row.scalar() or 0)
 
+    rc_rows = (
+        await db.execute(
+            select(Reaction.emoji, func.count(Reaction.id))
+            .where(Reaction.link_id == link.id)
+            .group_by(Reaction.emoji)
+        )
+    ).all()
+    reaction_counts: dict[str, int] = {emoji: int(count) for emoji, count in rc_rows}
+    for e in ("🔥", "😍", "🤯", "💯", "🎯"):
+        reaction_counts.setdefault(e, 0)
+
     creator_display = "@anon"
     profile_row = await db.execute(
         select(UserProfile.username, UserProfile.display_name).where(
@@ -98,6 +109,7 @@ async def _render_interstitial(
         "destination_host": destination_host,
         "click_count": int(link.click_count or 0),
         "reaction_total": reaction_total,
+        "reaction_counts": reaction_counts,
         "creator_display": creator_display,
         "og_image_url": _absolute_card_url(request, str(link.id)),
     }
