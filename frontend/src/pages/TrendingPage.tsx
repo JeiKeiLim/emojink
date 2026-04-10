@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../contexts/AuthContext'
 import CopyButton from '../components/CopyButton'
 
@@ -81,7 +82,18 @@ export default function TrendingPage() {
       {!loading && !error && items.length > 0 && (
         <div className="trending-grid">
           {items.map((item, i) => (
-            <div key={item.emoji_code} className="trending-card" style={{ animationDelay: `${i * 0.08}s` }}>
+            <Link
+              key={item.emoji_code}
+              to={`/p/${encodeURIComponent(item.emoji_code)}`}
+              data-testid={`trending-row-${item.emoji_code}`}
+              className="trending-card"
+              style={{
+                animationDelay: `${i * 0.08}s`,
+                textDecoration: 'none',
+                color: 'inherit',
+                display: 'block',
+              }}
+            >
               <div
                 className="trending-rank"
                 style={{ background: RANK_COLORS[i % RANK_COLORS.length] }}
@@ -104,7 +116,7 @@ export default function TrendingPage() {
                   stopPropagation
                 />
               </div>
-            </div>
+            </Link>
           ))}
         </div>
       )}

@@ -42,12 +42,15 @@ from app.auth import get_current_user
 from app.database import async_session, get_db
 from app.middleware.rate_limit import check_create_rate_limit
 from app.models.link import Link
+from app.models.reaction import Reaction
 from app.models.user import User
 from app.models.user_profile import UserProfile
 from app.redis_client import get_redis
 from app.schemas.links import CreateLinkRequest, LinkListResponse, LinkResponse
+from app.schemas.reaction import CANONICAL_REACTION_EMOJIS
 from app.services.destination_fetcher import update_link_metadata
 from app.services.emoji_generator import generate_emoji_code
+from sqlalchemy import func
 
 logger = logging.getLogger(__name__)
 
@@ -424,6 +427,73 @@ async def list_links(
     )
     links = result.scalars().all()
     return LinkListResponse(links=links)
+
+
+@router.get("/{emoji_code}/public")
+async def get_public_link(
+    emoji_code: str,
+    db: AsyncSession = Depends(get_db),
+) -> JSONResponse:
+    """Public link detail endpoint (spec §F7).
+
+    No auth. Returns display-safe fields only: emoji, original URL, destination
+    preview, click count, reaction counts, creator row (or null when the
+    owner's profile has ``is_public=false``), and ``created_at``.
+    """
+    result = await db.execute(
+        select(Link).where(Link.emoji_code == emoji_code)
+    )
+    link = result.scalar_one_or_none()
+    if link is None:
+        return _error_envelope(
+            "not_found", "Link not found", status.HTTP_404_NOT_FOUND
+        )
+    if link.expires_at is not None and link.expires_at <= datetime.utcnow():
+        return _error_envelope(
+            "not_found", "Link not found", status.HTTP_404_NOT_FOUND
+        )
+
+    reaction_rows = await db.execute(
+        select(Reaction.emoji, func.count(Reaction.id))
+        .where(Reaction.link_id == link.id)
+        .group_by(Reaction.emoji)
+    )
+    reactions: dict[str, int] = {e: 0 for e in CANONICAL_REACTION_EMOJIS}
+    for emoji, count in reaction_rows.all():
+        if emoji in reactions:
+            reactions[emoji] = int(count)
+
+    profile_row = await db.execute(
+        select(
+            UserProfile.username,
+            UserProfile.display_name,
+            UserProfile.avatar_emoji,
+            UserProfile.is_public,
+        ).where(UserProfile.user_id == link.user_id)
+    )
+    profile = profile_row.first()
+    creator: dict[str, Any] | None
+    if profile is None or not profile.is_public:
+        creator = None
+    else:
+        creator = {
+            "username": profile.username,
+            "display_name": profile.display_name,
+            "avatar_emoji": profile.avatar_emoji,
+        }
+
+    return _envelope(
+        data={
+            "emoji_code": link.emoji_code,
+            "original_url": link.original_url,
+            "destination_title": link.destination_title,
+            "destination_og_image": link.destination_og_image,
+            "click_count": link.click_count,
+            "reactions": reactions,
+            "creator": creator,
+            "created_at": link.created_at.isoformat() if link.created_at else None,
+        }
+    )
 
 
 @router.delete("/{link_id}", status_code=status.HTTP_204_NO_CONTENT)

@@ -8,6 +8,7 @@ import DashboardPage from './pages/DashboardPage'
 import MyLinksPage from './pages/MyLinksPage'
 import AnalyticsPage from './pages/AnalyticsPage'
 import TrendingPage from './pages/TrendingPage'
+import PublicLinkPage from './pages/PublicLinkPage'
 import type { ReactNode } from 'react'
 
 function ProtectedRoute({ children }: { children: ReactNode }) {
@@ -57,6 +58,7 @@ export default function App() {
             }
           />
           <Route path="/trending" element={<TrendingPage />} />
+          <Route path="/p/:emoji" element={<PublicLinkPage />} />
         </Routes>
       </main>
     </>
