@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { api } from '../contexts/AuthContext'
+import BadgeGrid, { type EarnedBadge } from '../components/BadgeGrid'
 
 interface BadgeSummary {
   slug: string
@@ -53,42 +54,14 @@ function formatCount(n: number): string {
   return String(n)
 }
 
-function BadgeGrid({ badges }: { badges: BadgeSummary[] }) {
-  const total = Math.max(12, badges.length)
-  const slots = Array.from({ length: total }).map((_, i) => badges[i] ?? null)
-  return (
-    <div
-      data-testid="badge-grid"
-      style={{
-        display: 'grid',
-        gridTemplateColumns: 'repeat(6, 1fr)',
-        gap: 8,
-      }}
-    >
-      {slots.map((b, i) => (
-        <div
-          key={b?.slug ?? `locked-${i}`}
-          data-testid={b ? `badge-${b.slug}` : `badge-locked-${i}`}
-          title={b?.description ?? (b ? b.name : 'Locked')}
-          style={{
-            background: b
-              ? 'linear-gradient(135deg, #ffe66d, #f4a259)'
-              : '#f0eae0',
-            borderRadius: 14,
-            aspectRatio: '1 / 1',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 24,
-            boxShadow: b ? '0 4px 12px rgba(244,162,89,0.3)' : 'none',
-            opacity: b ? 1 : 0.4,
-          }}
-        >
-          {b ? b.icon_emoji : '❓'}
-        </div>
-      ))}
-    </div>
-  )
+function toEarnedBadge(b: BadgeSummary): EarnedBadge {
+  return {
+    slug: b.slug,
+    name: b.name,
+    icon_emoji: b.icon_emoji,
+    description: b.description ?? null,
+    earned_at: b.earned_at,
+  }
 }
 
 export default function PublicProfilePage() {
@@ -333,7 +306,7 @@ export default function PublicProfilePage() {
         >
           🏆 Badges earned
         </div>
-        <BadgeGrid badges={profile.badges} />
+        <BadgeGrid earned={profile.badges.map(toEarnedBadge)} />
       </div>
 
       <div style={{ marginTop: 24 }}>

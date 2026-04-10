@@ -4,6 +4,7 @@ import { BrowserRouter } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { SoundProvider } from './contexts/SoundContext'
 import { ToastProvider } from './contexts/ToastContext'
+import { BadgeProvider } from './contexts/BadgeContext'
 import App from './App'
 import './index.css'
 import './styles/chaos.css'
@@ -14,7 +15,9 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <SoundProvider>
           <ToastProvider>
-            <App />
+            <BadgeProvider>
+              <App />
+            </BadgeProvider>
           </ToastProvider>
         </SoundProvider>
       </AuthProvider>
