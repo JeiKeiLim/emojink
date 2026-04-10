@@ -385,10 +385,10 @@ async def test_profiles_me_newly_earned_flag_flips_once(
 ) -> None:
     user = await _register(client)
 
-    # First /me call before any badge-worthy action: newly_earned is False.
+    # First /me call before any badge-worthy action: newly_earned is empty.
     first = await client.get("/api/profiles/me", headers=user["auth_header"])
     assert first.status_code == 200
-    assert first.json()["data"]["newly_earned"] is False
+    assert first.json()["data"]["newly_earned"] == []
 
     # Create a link → qualifies for "first-link".
     create_resp = await client.post(
@@ -396,10 +396,10 @@ async def test_profiles_me_newly_earned_flag_flips_once(
     )
     assert create_resp.status_code == 201, create_resp.text
 
-    # Next /me call — newly_earned must flip True exactly once.
+    # Next /me call — newly_earned must contain first-link exactly once.
     second = await client.get("/api/profiles/me", headers=user["auth_header"])
-    assert second.json()["data"]["newly_earned"] is True
+    assert "first-link" in second.json()["data"]["newly_earned"]
 
-    # Immediately calling again without new actions must flip back to False.
+    # Immediately calling again without new actions must flip back to empty.
     third = await client.get("/api/profiles/me", headers=user["auth_header"])
-    assert third.json()["data"]["newly_earned"] is False
+    assert third.json()["data"]["newly_earned"] == []
