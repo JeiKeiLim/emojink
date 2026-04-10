@@ -239,7 +239,7 @@ def render_png(link: Any, user_profile: Any, reactions_count: int = 0) -> bytes:
         draw.text((64, title_y + idx * 52), line, font=title_font, fill=_TITLE_COLOR)
 
     # --- Stats line (bottom-left, below title) -----------------------------
-    stats_font = _load_font(22)
+    stats_font = _load_font(20)
     stats_y = height - 64 - 32
     draw.text(
         (64, stats_y),
