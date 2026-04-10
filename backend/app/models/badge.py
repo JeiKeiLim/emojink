@@ -1,7 +1,15 @@
+"""Badge model (spec §F11).
+
+Seeded in migration ``20260410_01_social_iteration`` with the 10 canonical
+badges. ``criteria_type`` drives the evaluator dispatch in
+``app.services.badge_evaluator``.
+"""
+from __future__ import annotations
+
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Integer, String, Text, UniqueConstraint, func
+from sqlalchemy import Integer, String, Text, UniqueConstraint, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,19 +36,5 @@ class Badge(Base):
     )
 
 
-class UserBadge(Base):
-    __tablename__ = "user_badges"
-
-    user_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("users.id", ondelete="CASCADE"),
-        primary_key=True,
-    )
-    badge_id: Mapped[uuid.UUID] = mapped_column(
-        UUID(as_uuid=True),
-        ForeignKey("badges.id", ondelete="CASCADE"),
-        primary_key=True,
-    )
-    earned_at: Mapped[datetime] = mapped_column(
-        nullable=False, server_default=func.now()
-    )
+# Re-export so legacy `from app.models.badge import UserBadge` keeps working.
+from app.models.user_badge import UserBadge  # noqa: E402,F401
