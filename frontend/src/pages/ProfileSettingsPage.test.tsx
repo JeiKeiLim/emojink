@@ -95,6 +95,35 @@ describe('ProfileSettingsPage', () => {
     )
   })
 
+  it('handles non-404 availability check errors gracefully (no false "Available")', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+
+    // First GET loads the profile (no username yet so any typed name triggers the check).
+    // Second GET is the debounced availability check — reject with a 500.
+    vi.spyOn(api, 'get')
+      .mockResolvedValueOnce(ok({ ...sampleProfile, username: null }))
+      .mockRejectedValueOnce({ response: { status: 500 } })
+
+    renderPage()
+
+    await waitFor(() =>
+      expect(screen.getByTestId('profile-settings-page')).toBeInTheDocument(),
+    )
+
+    const usernameInput = screen.getByTestId('username-input')
+    await user.type(usernameInput, 'newname')
+
+    // Advance past the 500ms debounce so the request fires.
+    vi.advanceTimersByTime(600)
+
+    const availability = screen.getByTestId('username-availability')
+    await waitFor(() =>
+      expect(availability.textContent ?? '').toMatch(/couldn't check/i),
+    )
+
+    expect(availability.textContent ?? '').not.toMatch(/✓ Available/)
+  })
+
   it('shows a friendly error when claiming a taken username', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 

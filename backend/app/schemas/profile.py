@@ -62,6 +62,7 @@ class PublicProfileRead(BaseModel):
     avatar_emoji: str
     stats: ProfileStats
     badges: list[BadgeSummary] = Field(default_factory=list)
+    public_links: list[dict[str, Any]] = Field(default_factory=list)
     created_at: datetime
 
 

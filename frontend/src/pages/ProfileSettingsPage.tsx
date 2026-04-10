@@ -44,6 +44,7 @@ type AvailabilityState =
   | { status: 'available' }
   | { status: 'taken' }
   | { status: 'current' }
+  | { status: 'unknown' }
 
 export default function ProfileSettingsPage() {
   const { showToast } = useToast()
@@ -68,6 +69,7 @@ export default function ProfileSettingsPage() {
   })
 
   const debounceTimer = useRef<number | null>(null)
+  const reqIdRef = useRef(0)
 
   // Load current profile
   useEffect(() => {
@@ -130,11 +132,11 @@ export default function ProfileSettingsPage() {
 
     setAvailability({ status: 'checking' })
     debounceTimer.current = window.setTimeout(() => {
-      let cancelled = false
+      const myReqId = ++reqIdRef.current
       api
         .get<Envelope<unknown>>(`/profiles/${encodeURIComponent(trimmed)}`)
         .then((res) => {
-          if (cancelled) return
+          if (myReqId !== reqIdRef.current) return
           if (res.data.error || !res.data.data) {
             setAvailability({ status: 'available' })
           } else {
@@ -142,17 +144,14 @@ export default function ProfileSettingsPage() {
           }
         })
         .catch((err) => {
-          if (cancelled) return
+          if (myReqId !== reqIdRef.current) return
           // 404 via axios rejects with response — treat as available
           if (err?.response?.status === 404) {
             setAvailability({ status: 'available' })
           } else {
-            setAvailability({ status: 'available' })
+            setAvailability({ status: 'unknown' })
           }
         })
-      return () => {
-        cancelled = true
-      }
     }, 500)
 
     return () => {
@@ -180,6 +179,8 @@ export default function ProfileSettingsPage() {
         return '✗ Username already taken'
       case 'current':
         return `✓ Your current username — localhost:8080/@${username.trim().toLowerCase()}`
+      case 'unknown':
+        return "— couldn't check availability"
     }
   }, [availability, username])
 
@@ -246,9 +247,9 @@ export default function ProfileSettingsPage() {
         default_emoji_length: defaultEmojiLength,
       }
 
-      // Pydantic rejects blank display_name — drop it if empty
-      if (!patchBody.display_name) delete patchBody.display_name
-      if (!patchBody.bio) delete patchBody.bio
+      // Send null (not delete) so users can actively clear display_name/bio.
+      if (patchBody.display_name === '') patchBody.display_name = null
+      if (patchBody.bio === '') patchBody.bio = null
 
       const patchRes = await api.patch<Envelope<ProfileData>>(
         '/profiles/me',

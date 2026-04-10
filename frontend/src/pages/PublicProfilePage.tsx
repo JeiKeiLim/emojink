@@ -13,6 +13,7 @@ interface BadgeSummary {
 interface ProfileStats {
   link_count: number
   total_clicks: number
+  reaction_count?: number
 }
 
 interface PublicLinkMini {
@@ -179,7 +180,7 @@ export default function PublicProfilePage() {
     )
   }
 
-  const reactionCount = profile.badges.length // placeholder until dedicated stat exists
+  const reactionCount = profile.stats?.reaction_count ?? 0
   const badgeCount = profile.badges.length
   const links = profile.public_links ?? []
 

@@ -41,6 +41,7 @@ from app.schemas.profile import (
     PublicProfileRead,
     UsernameClaim,
 )
+from app.services.badge_evaluator import award_badges
 
 router = APIRouter(prefix="/api/profiles", tags=["profiles"])
 
@@ -99,7 +100,58 @@ async def get_my_profile(
     db: AsyncSession = Depends(get_db),
 ) -> JSONResponse:
     profile = await _get_or_create_profile(db, current_user.id)
-    return envelope(data=_serialize_profile(profile))
+
+    # Run on-demand badge evaluation so the celebration toast fires on the
+    # very first profile load after a qualifying action (spec §F11 bullet 3).
+    # A freshly-earned badge is one whose earned_at > badges_last_seen_at,
+    # which flips ``newly_earned`` to True for exactly one response.
+    newly_awarded = await award_badges(current_user.id, db)
+
+    # Refresh the profile snapshot in case award_badges committed side state.
+    await db.refresh(profile)
+
+    previous_seen = profile.badges_last_seen_at
+    has_fresh_awards = bool(newly_awarded)
+    if not has_fresh_awards and previous_seen is not None:
+        # The background task may have awarded something since our last
+        # call — compare earned_at timestamps against the last-seen marker.
+        from app.models.badge import Badge  # local import avoids cycle
+        from app.models.user_badge import UserBadge
+
+        fresh_row = (
+            await db.execute(
+                select(Badge.slug)
+                .join(UserBadge, UserBadge.badge_id == Badge.id)
+                .where(UserBadge.user_id == current_user.id)
+                .where(UserBadge.earned_at > previous_seen)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        has_fresh_awards = fresh_row is not None
+    elif previous_seen is None and not has_fresh_awards:
+        # First ever call: any existing rows should still register as "new"
+        # so clients can replay the celebration after a data import.
+        from app.models.badge import Badge
+        from app.models.user_badge import UserBadge
+
+        fresh_row = (
+            await db.execute(
+                select(Badge.slug)
+                .join(UserBadge, UserBadge.badge_id == Badge.id)
+                .where(UserBadge.user_id == current_user.id)
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        has_fresh_awards = fresh_row is not None
+
+    # Mark last-seen now so the next /me call only flags things awarded after.
+    profile.badges_last_seen_at = datetime.now(timezone.utc).replace(tzinfo=None)
+    await db.commit()
+    await db.refresh(profile)
+
+    payload = _serialize_profile(profile)
+    payload["newly_earned"] = has_fresh_awards
+    return envelope(data=payload)
 
 
 @router.patch("/me")
@@ -226,6 +278,10 @@ async def get_public_profile(
             status_code=status.HTTP_404_NOT_FOUND,
         )
 
+    # Spec §F11: visiting ``/@{username}`` triggers an on-demand evaluation
+    # so a visitor always sees the owner's current badge shelf.
+    await award_badges(profile.user_id, db)
+
     # Aggregate public stats — link count + total clicks across owned links.
     stats_row = await db.execute(
         select(
@@ -259,6 +315,24 @@ async def get_public_profile(
         for row in badge_rows
     ]
 
+    public_links_rows = (
+        await db.execute(
+            select(Link)
+            .where(Link.user_id == profile.user_id)
+            .order_by(Link.click_count.desc())
+            .limit(10)
+        )
+    ).scalars().all()
+    public_links = [
+        {
+            "emoji_code": l.emoji_code,
+            "destination_title": l.destination_title,
+            "original_url": l.original_url,
+            "click_count": int(l.click_count or 0),
+        }
+        for l in public_links_rows
+    ]
+
     public = PublicProfileRead(
         user_id=profile.user_id,
         username=profile.username,
@@ -270,6 +344,7 @@ async def get_public_profile(
             total_clicks=int(total_clicks or 0),
         ),
         badges=badges,
+        public_links=public_links,
         created_at=profile.created_at,
     )
 
