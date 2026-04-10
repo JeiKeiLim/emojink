@@ -141,6 +141,85 @@ async def test_fetch_metadata_rejects_non_http_scheme() -> None:
     dns_mock.assert_not_called()
 
 
+async def test_rejects_0_0_0_0_unspecified() -> None:
+    """0.0.0.0 routes to localhost on Linux; MUST be rejected before any HTTP."""
+    http_mock = AsyncMock(side_effect=AssertionError("HTTP must not be called"))
+
+    with patch.object(
+        destination_fetcher.socket,
+        "gethostbyname_ex",
+        return_value=("unspec.example.com", [], ["0.0.0.0"]),
+    ), patch.object(destination_fetcher.httpx, "AsyncClient", http_mock):
+        result = await fetch_metadata("https://unspec.example.com/")
+
+    assert result is None
+    http_mock.assert_not_called()
+
+
+async def test_rejects_multicast_224_0_0_1() -> None:
+    """Multicast addresses MUST be rejected as defense-in-depth."""
+    http_mock = AsyncMock(side_effect=AssertionError("HTTP must not be called"))
+
+    with patch.object(
+        destination_fetcher.socket,
+        "gethostbyname_ex",
+        return_value=("mcast.example.com", [], ["224.0.0.1"]),
+    ), patch.object(destination_fetcher.httpx, "AsyncClient", http_mock):
+        result = await fetch_metadata("https://mcast.example.com/")
+
+    assert result is None
+    http_mock.assert_not_called()
+
+
+async def test_dns_lookup_runs_in_executor() -> None:
+    """DNS resolution MUST be dispatched via run_in_executor, not called directly.
+
+    Freezing the event loop on a blocking syscall would break every other
+    concurrent request; this test verifies the fix by asserting run_in_executor
+    is invoked with socket.gethostbyname_ex as the callable.
+    """
+    import asyncio as _asyncio
+
+    captured: dict[str, Any] = {}
+    real_loop = _asyncio.get_running_loop()
+
+    async def _fake_executor_result() -> tuple[str, list[str], list[str]]:
+        return ("example.com", [], ["93.184.216.34"])
+
+    def _fake_run_in_executor(executor: Any, func: Any, *args: Any) -> Any:
+        captured["func"] = func
+        captured["args"] = args
+        fut = real_loop.create_future()
+        fut.set_result(("example.com", [], ["93.184.216.34"]))
+        return fut
+
+    response = _FakeStreamResponse(chunks=[HTML_DOC])
+    client_patch, _ = _patch_client(response)
+
+    class _FakeLoop:
+        def __init__(self, inner: Any) -> None:
+            self._inner = inner
+
+        def run_in_executor(self, executor: Any, func: Any, *args: Any) -> Any:
+            return _fake_run_in_executor(executor, func, *args)
+
+    fake_loop = _FakeLoop(real_loop)
+
+    with patch.object(
+        destination_fetcher.asyncio,
+        "get_running_loop",
+        return_value=fake_loop,
+    ), client_patch:
+        result = await fetch_metadata("https://example.com/")
+
+    assert result == {
+        "title": "Example Domain",
+        "og_image": "https://example.com/card.png",
+    }
+    assert captured["func"] is destination_fetcher.socket.gethostbyname_ex
+    assert captured["args"] == ("example.com",)
+
+
 async def test_fetch_metadata_dns_failure_returns_none() -> None:
     with patch.object(
         destination_fetcher.socket,

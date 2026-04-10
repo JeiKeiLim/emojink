@@ -1,9 +1,11 @@
 """Destination metadata fetcher with SSRF guard (spec §F4, scenarios A6/A7).
 
 Implements harness iron laws 11 and 12:
-- Law 11: DNS-resolved IP blocklist — loopback, private, link-local addresses
-  are rejected BEFORE any HTTP request is issued, defeating DNS rebinding and
-  127.0.0.1-style SSRF.
+- Law 11: DNS-resolved IP blocklist — loopback, private, link-local, unspecified,
+  multicast, and reserved addresses are rejected BEFORE any HTTP request is
+  issued, blocking 127.0.0.1-style SSRF.
+  Note: a single-lookup guard does not defeat DNS rebinding; a follow-up will
+  pin the validated IP in the outbound request.
 - Law 12: hard limits — 5s timeout, 512KB streamed body cap, polite UA.
 
 Every failure mode collapses to ``None`` so the caller (a background task)
@@ -11,6 +13,7 @@ never raises into the request path.
 """
 from __future__ import annotations
 
+import asyncio
 import ipaddress
 import logging
 import socket
@@ -36,6 +39,7 @@ TITLE_MAX_CHARS = 200
 
 # SSRF blocklist — see iron law 11 and scenario A6.
 _BLOCKED_NETWORKS: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...] = (
+    ipaddress.ip_network("0.0.0.0/8"),
     ipaddress.ip_network("127.0.0.0/8"),
     ipaddress.ip_network("10.0.0.0/8"),
     ipaddress.ip_network("172.16.0.0/12"),
@@ -52,17 +56,23 @@ def _is_blocked_ip(ip_str: str) -> bool:
         ip = ipaddress.ip_address(ip_str)
     except ValueError:
         return True
+    if ip.is_unspecified or ip.is_multicast or ip.is_reserved:
+        return True
     return any(ip in net for net in _BLOCKED_NETWORKS)
 
 
-def _resolve_and_check(hostname: str) -> bool:
+async def _resolve_and_check(hostname: str) -> bool:
     """Resolve ``hostname`` and return True if ALL resolved IPs are safe.
 
     Returns False if any resolved address hits the blocklist (fail-closed),
-    or if resolution itself fails.
+    or if resolution itself fails. DNS is dispatched via ``run_in_executor``
+    so the blocking ``socket.gethostbyname_ex`` call never freezes the loop.
     """
+    loop = asyncio.get_running_loop()
     try:
-        _, _, addrs = socket.gethostbyname_ex(hostname)
+        _, _, addrs = await loop.run_in_executor(
+            None, socket.gethostbyname_ex, hostname
+        )
     except (socket.gaierror, socket.herror, OSError):
         return False
     if not addrs:
@@ -86,7 +96,7 @@ async def fetch_metadata(url: str) -> dict[str, Any] | None:
         hostname = parsed.hostname
         if not hostname:
             return None
-        if not _resolve_and_check(hostname):
+        if not await _resolve_and_check(hostname):
             logger.info("destination_fetcher: blocked hostname %s", hostname)
             return None
 
