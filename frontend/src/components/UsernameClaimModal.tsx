@@ -87,28 +87,27 @@ export default function UsernameClaimModal({ onClaimed, onDismiss }: Props) {
       data-testid="username-claim-backdrop"
       style={{
         position: 'fixed',
-        inset: 0,
-        background: 'rgba(45, 43, 61, 0.48)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
+        bottom: 16,
+        right: 16,
         zIndex: 9000,
-        padding: 16,
+        padding: 0,
+        pointerEvents: 'none',
       }}
     >
       <form
         role="dialog"
-        aria-modal="true"
         aria-labelledby="username-claim-title"
         data-testid="username-claim-modal"
         onSubmit={handleClaim}
         style={{
           background: '#fff',
-          borderRadius: 24,
-          padding: 28,
-          maxWidth: 440,
+          borderRadius: 20,
+          padding: 20,
+          maxWidth: 360,
           width: '100%',
-          boxShadow: '0 24px 60px rgba(45, 43, 61, 0.35)',
+          boxShadow: '0 16px 40px rgba(45, 43, 61, 0.35)',
+          pointerEvents: 'auto',
+          border: '2px solid #f4a259',
         }}
       >
         <div style={{ fontSize: 48, textAlign: 'center' }}>🎉</div>
