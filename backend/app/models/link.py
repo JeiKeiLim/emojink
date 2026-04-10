@@ -1,7 +1,7 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, Integer, String, Text, func
+from sqlalchemy import Boolean, ForeignKey, Integer, String, Text, func
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -22,7 +22,12 @@ class Link(Base):
     )
     original_url: Mapped[str] = mapped_column(Text, nullable=False)
     click_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    created_with_max_reroll: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     expires_at: Mapped[datetime | None] = mapped_column(nullable=True)
+    destination_title: Mapped[str | None] = mapped_column(Text, nullable=True)
+    destination_og_image: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(
         nullable=False, server_default=func.now()
     )
