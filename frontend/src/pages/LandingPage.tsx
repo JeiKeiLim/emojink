@@ -54,6 +54,7 @@ export default function LandingPage() {
   const [candidate, setCandidate] = useState<CandidateState | null>(null)
   const [confirmed, setConfirmed] = useState<ConfirmedLink | null>(null)
   const [error, setError] = useState('')
+  const [rerolling, setRerolling] = useState(false)
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -90,8 +91,9 @@ export default function LandingPage() {
   }
 
   async function handleReroll() {
-    if (!candidate || candidate.rerolls_remaining <= 0) return
+    if (!candidate || candidate.rerolls_remaining <= 0 || rerolling) return
     setError('')
+    setRerolling(true)
     try {
       const res = await api.post<CandidateState | { data: CandidateState }>(
         `/links/candidate/${candidate.candidate_id}/reroll`,
@@ -104,6 +106,8 @@ export default function LandingPage() {
           err?.response?.data?.error?.message ||
           'Re-roll failed',
       )
+    } finally {
+      setRerolling(false)
     }
   }
 
@@ -238,6 +242,12 @@ export default function LandingPage() {
                   justifyContent: 'center',
                 }}
               >
+                <CopyButton
+                  url={candidateFullUrl}
+                  onCopied={handleConfirm}
+                  ariaLabel="Copy emoji link and keep it"
+                  label="Copy & Keep it"
+                />
                 <button
                   className="btn-primary"
                   style={{ flex: '1 1 140px', maxWidth: 220 }}
@@ -250,7 +260,7 @@ export default function LandingPage() {
                   className="btn-secondary"
                   style={{ flex: '1 1 160px', maxWidth: 220 }}
                   onClick={handleReroll}
-                  disabled={candidate.rerolls_remaining === 0}
+                  disabled={rerolling || candidate.rerolls_remaining === 0}
                   data-testid="candidate-reroll-btn"
                   aria-label={`Re-roll, ${candidate.rerolls_remaining} left`}
                 >

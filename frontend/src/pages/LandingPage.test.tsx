@@ -194,6 +194,68 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
     )
   })
 
+  it('copy click in candidate state copies URL, fires confirm POST, and transitions to confirmed', async () => {
+    const postSpy = vi
+      .spyOn(api, 'post')
+      .mockResolvedValueOnce(
+        envelope({
+          candidate_id: 'cand-1',
+          emoji_code: '🐙🎨',
+          rerolls_remaining: 3,
+        }) as never,
+      )
+      .mockResolvedValueOnce(
+        envelope(
+          {
+            emoji_code: '🐙🎨',
+            original_url: 'https://example.com',
+            created_at: new Date().toISOString(),
+            expires_at: null,
+          },
+          201,
+        ) as never,
+      )
+
+    renderLanding()
+
+    await userEvent.type(
+      screen.getByTestId('landing-url-input'),
+      'https://example.com',
+    )
+    await userEvent.click(screen.getByTestId('landing-shorten-btn'))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('candidate-preview')).toBeInTheDocument(),
+    )
+
+    // Copy button inside candidate-preview → copies URL + triggers confirm
+    const copyBtn = screen.getByTestId('copy-button')
+    await userEvent.click(copyBtn)
+
+    // (a) clipboard.writeText was called with the candidate URL
+    await waitFor(() =>
+      expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
+        'localhost:8080/🐙🎨',
+      ),
+    )
+
+    // (b) POST /links/candidate/cand-1/confirm was called
+    await waitFor(() =>
+      expect(postSpy).toHaveBeenCalledWith(
+        '/links/candidate/cand-1/confirm',
+      ),
+    )
+
+    // (c) state transitions to confirmed
+    await waitFor(() =>
+      expect(screen.getByTestId('confirmed-success')).toBeInTheDocument(),
+    )
+    expect(screen.queryByTestId('candidate-preview')).not.toBeInTheDocument()
+    expect(screen.getByTestId('confirmed-success')).toHaveTextContent(
+      'localhost:8080/🐙🎨',
+    )
+  })
+
   it('surfaces backend errors without transitioning past idle', async () => {
     vi.spyOn(api, 'post').mockRejectedValueOnce({
       response: { data: { detail: 'Rate limited' } },
