@@ -9,6 +9,10 @@ Emojink v2 social iteration schema:
 - reactions (per-link emoji reactions, ip_hash deduped)
 - badges + user_badges (seeded with 10 canonical badges)
 - links.destination_title, links.destination_og_image for OG previews
+
+Note: unique columns (user_profile.username, badges.slug) rely on the
+UniqueConstraint-backed btree index Postgres creates automatically; no
+separate op.create_index is issued to avoid a redundant second index.
 """
 from typing import Sequence, Union
 
@@ -111,9 +115,6 @@ def upgrade() -> None:
         ),
         sa.UniqueConstraint("username", name="uq_user_profile_username"),
     )
-    op.create_index(
-        "ix_user_profile_username", "user_profile", ["username"], unique=True
-    )
 
     # Backfill user_profile rows for existing users with defaults.
     op.execute(
@@ -184,7 +185,6 @@ def upgrade() -> None:
         ),
         sa.UniqueConstraint("slug", name="uq_badges_slug"),
     )
-    op.create_index("ix_badges_slug", "badges", ["slug"], unique=True)
 
     # Seed the 10 canonical badges.
     badges_table = sa.table(
@@ -244,14 +244,12 @@ def downgrade() -> None:
     op.drop_index("ix_user_badges_user_id", table_name="user_badges")
     op.drop_table("user_badges")
 
-    op.drop_index("ix_badges_slug", table_name="badges")
     op.drop_table("badges")
 
     op.drop_index("ix_reactions_link_id", table_name="reactions")
     op.drop_index("ux_reactions_link_emoji_iphash", table_name="reactions")
     op.drop_table("reactions")
 
-    op.drop_index("ix_user_profile_username", table_name="user_profile")
     op.drop_table("user_profile")
 
     op.drop_column("links", "destination_og_image")
