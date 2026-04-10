@@ -12,6 +12,7 @@ from app.routers.profiles import router as profiles_router
 from app.routers.reactions import router as reactions_router
 from app.routers.redirect import router as redirect_router
 from app.routers.trending import router as trending_router
+from app.routes.share import router as share_router
 from app.templating import templates
 
 app = FastAPI(title="Emojink", description="Emoji URL Shortener API")
@@ -23,6 +24,7 @@ app.include_router(trending_router)
 app.include_router(profiles_router)
 app.include_router(reactions_router)
 app.include_router(badges_router)
+app.include_router(share_router)
 
 
 @app.get("/api/health")
