@@ -35,6 +35,7 @@ from app.models.user_profile import UserProfile
 from app.redis_client import get_redis
 from app.schemas.profile import (
     BadgeSummary,
+    MyProfileRead,
     ProfileRead,
     ProfileStats,
     ProfileUpdate,
@@ -103,55 +104,21 @@ async def get_my_profile(
 
     # Run on-demand badge evaluation so the celebration toast fires on the
     # very first profile load after a qualifying action (spec §F11 bullet 3).
-    # A freshly-earned badge is one whose earned_at > badges_last_seen_at,
-    # which flips ``newly_earned`` to True for exactly one response.
+    # ``award_badges`` only commits when NEW rows are inserted, so when
+    # nothing new is earned, this call is a read-only check.
     newly_awarded = await award_badges(current_user.id, db)
 
-    # Refresh the profile snapshot in case award_badges committed side state.
-    await db.refresh(profile)
+    # Only write ``badges_last_seen_at`` when the client actually observed
+    # new badges. Steady-state GETs must not turn into writes (Iron Law: no
+    # write-amplification on read paths).
+    if newly_awarded:
+        profile.badges_last_seen_at = datetime.now(timezone.utc).replace(tzinfo=None)
+        await db.commit()
+        await db.refresh(profile)
 
-    previous_seen = profile.badges_last_seen_at
-    has_fresh_awards = bool(newly_awarded)
-    if not has_fresh_awards and previous_seen is not None:
-        # The background task may have awarded something since our last
-        # call — compare earned_at timestamps against the last-seen marker.
-        from app.models.badge import Badge  # local import avoids cycle
-        from app.models.user_badge import UserBadge
-
-        fresh_row = (
-            await db.execute(
-                select(Badge.slug)
-                .join(UserBadge, UserBadge.badge_id == Badge.id)
-                .where(UserBadge.user_id == current_user.id)
-                .where(UserBadge.earned_at > previous_seen)
-                .limit(1)
-            )
-        ).scalar_one_or_none()
-        has_fresh_awards = fresh_row is not None
-    elif previous_seen is None and not has_fresh_awards:
-        # First ever call: any existing rows should still register as "new"
-        # so clients can replay the celebration after a data import.
-        from app.models.badge import Badge
-        from app.models.user_badge import UserBadge
-
-        fresh_row = (
-            await db.execute(
-                select(Badge.slug)
-                .join(UserBadge, UserBadge.badge_id == Badge.id)
-                .where(UserBadge.user_id == current_user.id)
-                .limit(1)
-            )
-        ).scalar_one_or_none()
-        has_fresh_awards = fresh_row is not None
-
-    # Mark last-seen now so the next /me call only flags things awarded after.
-    profile.badges_last_seen_at = datetime.now(timezone.utc).replace(tzinfo=None)
-    await db.commit()
-    await db.refresh(profile)
-
-    payload = _serialize_profile(profile)
-    payload["newly_earned"] = has_fresh_awards
-    return envelope(data=payload)
+    me = MyProfileRead.model_validate(profile)
+    me.newly_earned = sorted(newly_awarded)
+    return envelope(data=me.model_dump(mode="json"))
 
 
 @router.patch("/me")

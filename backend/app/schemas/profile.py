@@ -54,6 +54,16 @@ class ProfileRead(BaseModel):
     model_config = {"from_attributes": True}
 
 
+class MyProfileRead(ProfileRead):
+    """Authenticated ``GET /api/profiles/me`` shape.
+
+    Extends :class:`ProfileRead` with the celebration flag so the response
+    type matches what the endpoint returns (instead of a dict mutation).
+    """
+
+    newly_earned: list[str] = Field(default_factory=list)
+
+
 class PublicProfileRead(BaseModel):
     user_id: UUID
     username: str

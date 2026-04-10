@@ -62,6 +62,48 @@ describe('PublicProfilePage', () => {
     expect(screen.getByTestId('badge-first-link')).toBeInTheDocument()
   })
 
+  it('shows stats.reaction_count for the Reactions stat, not badges.length', async () => {
+    // Regression: early builds rendered badges.length in the reactions stat.
+    // The contract is: stat-reactions = stats.reaction_count from the API.
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: {
+        data: {
+          user_id: 'u1',
+          username: 'test',
+          display_name: 'Test',
+          bio: '',
+          avatar_emoji: '🍕',
+          stats: { link_count: 5, total_clicks: 100, reaction_count: 42 },
+          badges: [
+            {
+              slug: 'first-link',
+              name: 'First Link',
+              icon_emoji: '🎉',
+              earned_at: '2026-04-01T00:00:00',
+            },
+            {
+              slug: 'century-club',
+              name: 'Century',
+              icon_emoji: '💯',
+              earned_at: '2026-04-02T00:00:00',
+            },
+          ],
+          public_links: [],
+          created_at: '2026-04-01T00:00:00',
+        },
+        error: null,
+      },
+    } as never)
+
+    renderAt('/@test')
+
+    const stat = await screen.findByTestId('stat-reactions')
+    expect(stat).toHaveTextContent('42')
+    expect(stat).not.toHaveTextContent(/^2$/)
+    // Sanity: badges stat still reflects badges.length independently.
+    expect(screen.getByTestId('stat-badges')).toHaveTextContent('2')
+  })
+
   it('shows the 404 fallback when the profile is private or missing', async () => {
     vi.spyOn(api, 'get').mockResolvedValueOnce({
       data: {

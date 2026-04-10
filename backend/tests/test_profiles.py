@@ -441,3 +441,116 @@ async def test_public_profile_unknown_username_returns_404(
     resp = await client.get(f"/api/profiles/{_unique_username('nobody')}")
     assert resp.status_code == 404
     assert resp.json()["error"]["code"] == "not_found"
+
+
+# --------------------------------------------------------------------------- #
+# Regression tests for oracle-leak gaps (retry 2)
+# --------------------------------------------------------------------------- #
+
+
+async def _register_fresh_user(client: AsyncClient) -> dict[str, Any]:
+    """Register a brand-new user with a clean rate-limit bucket."""
+    email = f"profile-{uuid.uuid4().hex[:10]}@example.com"
+    password = "pa55word-strong"
+    resp = await client.post(
+        "/api/auth/register",
+        json={"email": email, "password": password},
+    )
+    assert resp.status_code == 201, resp.text
+    body = resp.json()
+    user_id = body["user"]["id"]
+    async for r in get_redis():
+        await r.delete(f"ratelimit:username:{user_id}")
+        break
+    return {
+        "user_id": user_id,
+        "auth_header": {"Authorization": f"Bearer {body['access_token']}"},
+    }
+
+
+async def test_public_profile_includes_public_links(
+    client: AsyncClient,
+) -> None:
+    """Oracle-leak regression: public profile payload must surface the
+    owner's recent links so visitors can actually click through."""
+    user = await _register_fresh_user(client)
+    username = _unique_username("plink")
+
+    claim = await client.post(
+        "/api/profiles/me/username",
+        headers=user["auth_header"],
+        json={"username": username},
+    )
+    assert claim.status_code == 200, claim.text
+
+    create = await client.post(
+        "/api/links",
+        headers=user["auth_header"],
+        json={"url": "https://example.com/plink"},
+    )
+    assert create.status_code in (200, 201), create.text
+
+    resp = await client.get(f"/api/profiles/{username}")
+    assert resp.status_code == 200, resp.text
+    data = resp.json()["data"]
+    assert "public_links" in data
+    assert len(data["public_links"]) >= 1
+    link = data["public_links"][0]
+    assert "emoji_code" in link
+    assert "click_count" in link
+
+
+async def test_patch_clears_display_name_and_bio_with_null(
+    client: AsyncClient,
+) -> None:
+    """Oracle-leak regression: PATCH must accept explicit null on nullable
+    text fields and clear them — observable via GET /me afterwards."""
+    user = await _register_fresh_user(client)
+
+    first = await client.patch(
+        "/api/profiles/me",
+        headers=user["auth_header"],
+        json={"display_name": "Hello", "bio": "World"},
+    )
+    assert first.status_code == 200, first.text
+    assert first.json()["data"]["display_name"] == "Hello"
+    assert first.json()["data"]["bio"] == "World"
+
+    cleared = await client.patch(
+        "/api/profiles/me",
+        headers=user["auth_header"],
+        json={"display_name": None, "bio": None},
+    )
+    assert cleared.status_code == 200, cleared.text
+
+    me = await client.get("/api/profiles/me", headers=user["auth_header"])
+    data = me.json()["data"]
+    assert data["display_name"] is None
+    assert data["bio"] is None
+
+
+async def test_get_me_is_idempotent_in_steady_state(
+    client: AsyncClient,
+) -> None:
+    """Steady-state /me calls must not mutate ``badges_last_seen_at``:
+    read paths must not become writes (Fix A regression guard)."""
+    user = await _register_fresh_user(client)
+
+    # Warm-up call: may award first-time badges and legitimately write.
+    warm = await client.get("/api/profiles/me", headers=user["auth_header"])
+    assert warm.status_code == 200, warm.text
+    warm_body = warm.json()["data"]
+    seen_after_warm = warm_body.get("updated_at")
+    assert "newly_earned" in warm_body
+    assert isinstance(warm_body["newly_earned"], list)
+
+    # Steady-state: five more reads with no badge-qualifying activity.
+    # All must return the same profile snapshot, proving no write happened.
+    for _ in range(5):
+        follow = await client.get(
+            "/api/profiles/me", headers=user["auth_header"]
+        )
+        assert follow.status_code == 200
+        body = follow.json()["data"]
+        assert body.get("updated_at") == seen_after_warm
+        assert body["newly_earned"] == []
