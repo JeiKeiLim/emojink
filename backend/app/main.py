@@ -3,6 +3,7 @@ from fastapi import FastAPI
 from app.routers.analytics import router as analytics_router
 from app.routers.auth import router as auth_router
 from app.routers.links import router as links_router
+from app.routers.profiles import router as profiles_router
 from app.routers.redirect import router as redirect_router
 from app.routers.trending import router as trending_router
 
@@ -11,6 +12,7 @@ app.include_router(auth_router)
 app.include_router(links_router)
 app.include_router(analytics_router)
 app.include_router(trending_router)
+app.include_router(profiles_router)
 
 
 @app.get("/api/health")
