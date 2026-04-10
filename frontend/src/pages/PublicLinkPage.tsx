@@ -3,7 +3,6 @@ import { useParams } from 'react-router-dom'
 import { api } from '../contexts/AuthContext'
 import CopyButton from '../components/CopyButton'
 import ReactionsStrip, {
-  type ReactionEmoji,
   type ReactionCounts,
 } from '../components/ReactionsStrip'
 
@@ -70,7 +69,7 @@ function formatCount(n: number): string {
 
 export default function PublicLinkPage() {
   const params = useParams<{ emoji: string }>()
-  const emoji = params.emoji ? decodeURIComponent(params.emoji) : ''
+  const emoji = params.emoji ?? ''
 
   const [link, setLink] = useState<PublicLinkData | null>(null)
   const [loading, setLoading] = useState(true)
@@ -105,13 +104,6 @@ export default function PublicLinkPage() {
       cancelled = true
     }
   }, [emoji])
-
-  async function handleReact(reactionEmoji: ReactionEmoji) {
-    if (!link) return
-    await api.post(`/links/${link.emoji_code}/reactions`, {
-      emoji: reactionEmoji,
-    })
-  }
 
   if (loading) {
     return (
@@ -408,7 +400,7 @@ export default function PublicLinkPage() {
         </div>
       </div>
 
-      <ReactionsStrip counts={link.reactions} onReact={handleReact} />
+      <ReactionsStrip counts={link.reactions} />
 
       <button
         type="button"

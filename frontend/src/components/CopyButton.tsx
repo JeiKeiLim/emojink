@@ -56,7 +56,10 @@ export default function CopyButton({
 
   const handleClick = useCallback(
     async (e: MouseEvent<HTMLButtonElement>) => {
-      if (stopPropagation) e.stopPropagation()
+      if (stopPropagation) {
+        e.preventDefault()
+        e.stopPropagation()
+      }
       const ok = await copyToClipboard(url)
       if (!ok) {
         showToast("Couldn't copy — try again")
