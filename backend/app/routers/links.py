@@ -484,6 +484,7 @@ async def get_public_link(
 
     return _envelope(
         data={
+            "id": str(link.id),
             "emoji_code": link.emoji_code,
             "original_url": link.original_url,
             "destination_title": link.destination_title,

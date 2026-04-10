@@ -5,6 +5,7 @@ import CopyButton from '../components/CopyButton'
 import ReactionsStrip, {
   type ReactionCounts,
 } from '../components/ReactionsStrip'
+import ShareCardModal from '../components/ShareCardModal'
 
 const LINK_BASE = 'localhost:8080'
 
@@ -15,6 +16,7 @@ interface Creator {
 }
 
 interface PublicLinkData {
+  id?: string
   emoji_code: string
   original_url: string
   destination_title: string | null
@@ -74,6 +76,7 @@ export default function PublicLinkPage() {
   const [link, setLink] = useState<PublicLinkData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string>('')
+  const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
     if (!emoji) {
@@ -401,6 +404,43 @@ export default function PublicLinkPage() {
       </div>
 
       <ReactionsStrip counts={link.reactions} />
+
+      {link.id && (
+        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16 }}>
+          <button
+            type="button"
+            data-testid="public-share-btn"
+            onClick={() => setShareOpen(true)}
+            style={{
+              padding: '12px 20px',
+              borderRadius: 14,
+              border: '2px solid #7c6eb0',
+              background: '#fff',
+              color: '#2d2b3d',
+              fontWeight: 700,
+              fontSize: 14,
+              cursor: 'pointer',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <span aria-hidden="true">🎴</span>
+            Share card
+          </button>
+        </div>
+      )}
+
+      {link.id && (
+        <ShareCardModal
+          linkId={link.id}
+          emojiCode={link.emoji_code}
+          shortUrl={shortUrl}
+          destinationTitle={link.destination_title}
+          isOpen={shareOpen}
+          onClose={() => setShareOpen(false)}
+        />
+      )}
 
       <button
         type="button"

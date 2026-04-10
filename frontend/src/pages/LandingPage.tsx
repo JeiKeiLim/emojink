@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { api, useAuth } from '../contexts/AuthContext'
 import CopyButton from '../components/CopyButton'
+import ShareCardModal from '../components/ShareCardModal'
 
 const FUN_FACTS = [
   '🧠 The average link is clicked 2.7 times before being forgotten forever.',
@@ -26,6 +27,7 @@ interface CandidateState {
 }
 
 interface ConfirmedLink {
+  id: string
   emoji_code: string
   original_url: string
   created_at: string
@@ -55,6 +57,7 @@ export default function LandingPage() {
   const [confirmed, setConfirmed] = useState<ConfirmedLink | null>(null)
   const [error, setError] = useState('')
   const [rerolling, setRerolling] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -306,6 +309,8 @@ export default function LandingPage() {
                   marginTop: 12,
                   display: 'flex',
                   justifyContent: 'center',
+                  gap: 10,
+                  flexWrap: 'wrap',
                 }}
               >
                 <CopyButton
@@ -313,6 +318,17 @@ export default function LandingPage() {
                   ariaLabel="Copy emoji link to clipboard"
                   label="Copy to Clipboard"
                 />
+                {confirmed.id && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    data-testid="landing-share-btn"
+                    onClick={() => setShareOpen(true)}
+                    style={{ margin: 0 }}
+                  >
+                    🎴 Share
+                  </button>
+                )}
               </div>
               <button
                 className="btn-secondary"
@@ -322,6 +338,15 @@ export default function LandingPage() {
               >
                 Create Another 🎨
               </button>
+              {confirmed.id && (
+                <ShareCardModal
+                  linkId={confirmed.id}
+                  emojiCode={confirmed.emoji_code}
+                  shortUrl={confirmedFullUrl}
+                  isOpen={shareOpen}
+                  onClose={() => setShareOpen(false)}
+                />
+              )}
             </div>
           )}
         </div>
