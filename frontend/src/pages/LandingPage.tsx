@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { api, useAuth } from '../contexts/AuthContext'
+import CopyButton from '../components/CopyButton'
 
 const FUN_FACTS = [
   '🧠 The average link is clicked 2.7 times before being forgotten forever.',
@@ -13,10 +15,45 @@ const FUN_FACTS = [
 ]
 
 const BOUNCING_EMOJI = ['🔗', '✨', '🚀']
+const LINK_BASE = 'localhost:8080'
+
+type Phase = 'idle' | 'creating' | 'candidate' | 'confirming' | 'confirmed'
+
+interface CandidateState {
+  candidate_id: string
+  emoji_code: string
+  rerolls_remaining: number
+}
+
+interface ConfirmedLink {
+  emoji_code: string
+  original_url: string
+  created_at: string
+  expires_at: string | null
+}
+
+function unwrap<T>(res: { data: T | { data: T } }): T {
+  const payload = res.data as T | { data: T }
+  if (
+    payload &&
+    typeof payload === 'object' &&
+    'data' in (payload as Record<string, unknown>)
+  ) {
+    return (payload as { data: T }).data
+  }
+  return payload as T
+}
 
 export default function LandingPage() {
+  const { isAuthenticated } = useAuth()
   const [factIndex, setFactIndex] = useState(0)
   const [factVisible, setFactVisible] = useState(true)
+
+  const [url, setUrl] = useState('')
+  const [phase, setPhase] = useState<Phase>('idle')
+  const [candidate, setCandidate] = useState<CandidateState | null>(null)
+  const [confirmed, setConfirmed] = useState<ConfirmedLink | null>(null)
+  const [error, setError] = useState('')
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -28,6 +65,79 @@ export default function LandingPage() {
     }, 4000)
     return () => clearInterval(interval)
   }, [])
+
+  async function handleShorten() {
+    const trimmed = url.trim()
+    if (!trimmed) return
+    setError('')
+    setPhase('creating')
+    try {
+      const res = await api.post<CandidateState | { data: CandidateState }>(
+        '/links/candidate',
+        { url: trimmed },
+      )
+      const data = unwrap<CandidateState>(res)
+      setCandidate(data)
+      setPhase('candidate')
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error?.message ||
+          'Failed to create candidate. Please sign in and try again.',
+      )
+      setPhase('idle')
+    }
+  }
+
+  async function handleReroll() {
+    if (!candidate || candidate.rerolls_remaining <= 0) return
+    setError('')
+    try {
+      const res = await api.post<CandidateState | { data: CandidateState }>(
+        `/links/candidate/${candidate.candidate_id}/reroll`,
+      )
+      const data = unwrap<CandidateState>(res)
+      setCandidate(data)
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error?.message ||
+          'Re-roll failed',
+      )
+    }
+  }
+
+  async function handleConfirm() {
+    if (!candidate) return
+    setError('')
+    setPhase('confirming')
+    try {
+      const res = await api.post<ConfirmedLink | { data: ConfirmedLink }>(
+        `/links/candidate/${candidate.candidate_id}/confirm`,
+      )
+      const data = unwrap<ConfirmedLink>(res)
+      setConfirmed(data)
+      setPhase('confirmed')
+    } catch (err: any) {
+      setError(
+        err?.response?.data?.detail ||
+          err?.response?.data?.error?.message ||
+          'Confirm failed',
+      )
+      setPhase('candidate')
+    }
+  }
+
+  function handleReset() {
+    setUrl('')
+    setCandidate(null)
+    setConfirmed(null)
+    setError('')
+    setPhase('idle')
+  }
+
+  const candidateFullUrl = candidate ? `${LINK_BASE}/${candidate.emoji_code}` : ''
+  const confirmedFullUrl = confirmed ? `${LINK_BASE}/${confirmed.emoji_code}` : ''
 
   return (
     <div className="landing">
@@ -45,16 +155,169 @@ export default function LandingPage() {
         </div>
 
         <h1 className="landing-heading">
-          Make links{' '}
-          <span className="landing-rainbow">unforgettable</span>
+          Make links <span className="landing-rainbow">unforgettable</span>
         </h1>
 
         <p className="landing-subtitle">
           Paste a URL. Get emoji magic. Share the chaos.
         </p>
 
+        <div
+          className="form-card"
+          data-testid="landing-shortener"
+          style={{ maxWidth: 560, margin: '24px auto 0' }}
+        >
+          <h2 style={{ fontSize: '1.4rem', marginBottom: 4 }}>
+            ✨ Shorten a URL
+          </h2>
+          <p className="subtitle">
+            Paste a link and get an emoji short URL.
+          </p>
+
+          {error && (
+            <div className="error-msg" role="alert" data-testid="landing-error">
+              {error}
+            </div>
+          )}
+
+          {phase === 'idle' || phase === 'creating' ? (
+            <>
+              <div className="form-field">
+                <label htmlFor="landing-url">URL</label>
+                <input
+                  id="landing-url"
+                  data-testid="landing-url-input"
+                  type="url"
+                  placeholder="https://arxiv.org/abs/2404.01234"
+                  value={url}
+                  onChange={(e) => setUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleShorten()
+                  }}
+                />
+              </div>
+              <button
+                className="btn-primary"
+                onClick={handleShorten}
+                disabled={phase === 'creating' || !url.trim()}
+                data-testid="landing-shorten-btn"
+              >
+                {phase === 'creating' ? 'Rolling emojis…' : 'Make it emoji 🎲'}
+              </button>
+              {!isAuthenticated && (
+                <p
+                  className="subtitle"
+                  style={{ marginTop: 12, fontSize: '0.85rem' }}
+                >
+                  Tip: <Link to="/login">sign in</Link> first so we can save your
+                  link to your account.
+                </p>
+              )}
+            </>
+          ) : null}
+
+          {phase === 'candidate' && candidate && (
+            <div className="result-card" data-testid="candidate-preview">
+              <div className="result-emoji" data-testid="candidate-emoji">
+                {candidate.emoji_code}
+              </div>
+              <div className="result-url">{candidateFullUrl}</div>
+              <p
+                className="subtitle"
+                style={{ textAlign: 'center', marginTop: 8 }}
+              >
+                Not feeling it? Re-roll for a fresh combo.
+              </p>
+
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 10,
+                  marginTop: 16,
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                }}
+              >
+                <button
+                  className="btn-primary"
+                  style={{ flex: '1 1 140px', maxWidth: 220 }}
+                  onClick={handleConfirm}
+                  data-testid="candidate-keep-btn"
+                >
+                  ✅ Keep it
+                </button>
+                <button
+                  className="btn-secondary"
+                  style={{ flex: '1 1 160px', maxWidth: 220 }}
+                  onClick={handleReroll}
+                  disabled={candidate.rerolls_remaining === 0}
+                  data-testid="candidate-reroll-btn"
+                  aria-label={`Re-roll, ${candidate.rerolls_remaining} left`}
+                >
+                  🎲 Re-roll ({candidate.rerolls_remaining} left)
+                </button>
+              </div>
+
+              {candidate.rerolls_remaining === 0 && (
+                <div
+                  data-testid="no-rerolls-hint"
+                  style={{
+                    marginTop: 12,
+                    textAlign: 'center',
+                    color: '#8b8698',
+                    fontSize: '0.9rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  No re-rolls left — press <strong>Keep it</strong> to lock
+                  this emoji in.
+                </div>
+              )}
+            </div>
+          )}
+
+          {phase === 'confirming' && (
+            <div
+              className="result-card"
+              data-testid="confirming-state"
+              style={{ textAlign: 'center' }}
+            >
+              <div className="result-emoji">✨</div>
+              <div className="result-url">Saving your link…</div>
+            </div>
+          )}
+
+          {phase === 'confirmed' && confirmed && (
+            <div className="result-card" data-testid="confirmed-success">
+              <div className="result-emoji">{confirmed.emoji_code}</div>
+              <div className="result-url">{confirmedFullUrl}</div>
+              <div
+                style={{
+                  marginTop: 12,
+                  display: 'flex',
+                  justifyContent: 'center',
+                }}
+              >
+                <CopyButton
+                  url={confirmedFullUrl}
+                  ariaLabel="Copy emoji link to clipboard"
+                  label="Copy to Clipboard"
+                />
+              </div>
+              <button
+                className="btn-secondary"
+                style={{ marginTop: 16 }}
+                onClick={handleReset}
+                data-testid="landing-reset-btn"
+              >
+                Create Another 🎨
+              </button>
+            </div>
+          )}
+        </div>
+
         <div className="landing-cta-row">
-          <Link to="/signup" className="btn-primary landing-cta-primary">
+          <Link to="/signup" className="btn-ghost landing-cta-ghost">
             Get Started Free
           </Link>
           <Link to="/trending" className="btn-ghost landing-cta-ghost">
