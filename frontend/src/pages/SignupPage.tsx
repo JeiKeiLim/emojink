@@ -78,6 +78,7 @@ export default function SignupPage() {
           <label htmlFor="confirm-password">Confirm Password</label>
           <input
             id="confirm-password"
+            name="confirmPassword"
             type="password"
             placeholder="type it again, just to be sure"
             value={confirmPassword}

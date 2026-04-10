@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Routes, Route, Navigate, useParams } from 'react-router-dom'
+import { Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom'
 import { api, useAuth } from './contexts/AuthContext'
 import Navbar from './components/Navbar'
 import LandingPage from './pages/LandingPage'
@@ -67,11 +67,15 @@ interface Envelope<T> {
 
 function UsernameClaimGate() {
   const { isAuthenticated, loading } = useAuth()
+  const location = useLocation()
   const [needsClaim, setNeedsClaim] = useState(false)
   const [dismissed, setDismissed] = useState(false)
 
+  const suppressedPaths = ['/login', '/signup']
+  const pathSuppressed = suppressedPaths.includes(location.pathname)
+
   useEffect(() => {
-    if (loading || !isAuthenticated) {
+    if (loading || !isAuthenticated || pathSuppressed) {
       setNeedsClaim(false)
       return
     }
@@ -98,9 +102,9 @@ function UsernameClaimGate() {
     return () => {
       cancelled = true
     }
-  }, [isAuthenticated, loading])
+  }, [isAuthenticated, loading, pathSuppressed])
 
-  if (!needsClaim || dismissed) return null
+  if (!needsClaim || dismissed || pathSuppressed) return null
 
   return (
     <UsernameClaimModal
