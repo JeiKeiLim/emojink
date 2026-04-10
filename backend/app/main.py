@@ -1,0 +1,22 @@
+from fastapi import FastAPI
+
+from app.routers.analytics import router as analytics_router
+from app.routers.auth import router as auth_router
+from app.routers.links import router as links_router
+from app.routers.redirect import router as redirect_router
+from app.routers.trending import router as trending_router
+
+app = FastAPI(title="Emojink", description="Emoji URL Shortener API")
+app.include_router(auth_router)
+app.include_router(links_router)
+app.include_router(analytics_router)
+app.include_router(trending_router)
+
+
+@app.get("/api/health")
+async def health_check():
+    return {"status": "ok"}
+
+
+# Register redirect router AFTER /api routes so /api/* is matched first
+app.include_router(redirect_router)
