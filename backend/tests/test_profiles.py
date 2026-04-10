@@ -318,6 +318,62 @@ async def test_patch_rejects_emoji_length_out_of_range(
         assert resp.json()["error"]["code"] == "validation"
 
 
+async def test_patch_rejects_explicit_null_for_is_public(
+    client: AsyncClient, registered_user: dict[str, Any]
+) -> None:
+    resp = await client.patch(
+        "/api/profiles/me",
+        headers=registered_user["auth_header"],
+        json={"is_public": None},
+    )
+    assert resp.status_code == 400, resp.text
+    body = resp.json()
+    assert body["data"] is None
+    assert body["error"]["code"] == "validation"
+
+
+async def test_patch_rejects_explicit_null_for_default_expiration(
+    client: AsyncClient, registered_user: dict[str, Any]
+) -> None:
+    resp = await client.patch(
+        "/api/profiles/me",
+        headers=registered_user["auth_header"],
+        json={"default_expiration": None},
+    )
+    assert resp.status_code == 400, resp.text
+    body = resp.json()
+    assert body["data"] is None
+    assert body["error"]["code"] == "validation"
+
+
+async def test_patch_rejects_explicit_null_for_default_emoji_length(
+    client: AsyncClient, registered_user: dict[str, Any]
+) -> None:
+    resp = await client.patch(
+        "/api/profiles/me",
+        headers=registered_user["auth_header"],
+        json={"default_emoji_length": None},
+    )
+    assert resp.status_code == 400, resp.text
+    body = resp.json()
+    assert body["data"] is None
+    assert body["error"]["code"] == "validation"
+
+
+async def test_patch_rejects_explicit_null_for_avatar_emoji(
+    client: AsyncClient, registered_user: dict[str, Any]
+) -> None:
+    resp = await client.patch(
+        "/api/profiles/me",
+        headers=registered_user["auth_header"],
+        json={"avatar_emoji": None},
+    )
+    assert resp.status_code == 400, resp.text
+    body = resp.json()
+    assert body["data"] is None
+    assert body["error"]["code"] == "validation"
+
+
 # --------------------------------------------------------------------------- #
 # GET /api/profiles/{username} — public visibility
 # --------------------------------------------------------------------------- #

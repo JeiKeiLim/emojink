@@ -47,6 +47,15 @@ router = APIRouter(prefix="/api/profiles", tags=["profiles"])
 USERNAME_RATE_LIMIT = 3
 USERNAME_RATE_WINDOW_SECONDS = 24 * 60 * 60
 
+# Fields backed by NOT NULL columns — PATCH must reject an explicit null
+# payload rather than letting SQLAlchemy raise a 500 on commit.
+_NOT_NULL_PATCH_FIELDS = {
+    "is_public",
+    "default_expiration",
+    "default_emoji_length",
+    "avatar_emoji",
+}
+
 
 def envelope(
     data: Any = None,
@@ -115,6 +124,20 @@ async def patch_my_profile(
     profile = await _get_or_create_profile(db, current_user.id)
 
     updates = update.model_dump(exclude_unset=True)
+
+    # Explicit null on a NOT NULL column must be a 400, not a DB 500.
+    null_fields = sorted(
+        f for f in _NOT_NULL_PATCH_FIELDS if f in updates and updates[f] is None
+    )
+    if null_fields:
+        return envelope(
+            error=_error(
+                "validation",
+                f"Cannot set {', '.join(null_fields)} to null",
+            ),
+            status_code=status.HTTP_400_BAD_REQUEST,
+        )
+
     if not updates:
         return envelope(data=_serialize_profile(profile))
 
