@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../contexts/AuthContext'
+import { useProfile } from '../contexts/ProfileContext'
 import { useToast } from '../contexts/ToastContext'
 
 const CURATED_AVATARS = ['😎', '🍕', '🦄', '🐙', '🌈', '🚀', '🎨', '🔥']
@@ -48,6 +49,7 @@ type AvailabilityState =
 
 export default function ProfileSettingsPage() {
   const { showToast } = useToast()
+  const { refresh: refreshProfile } = useProfile()
 
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string>('')
@@ -265,6 +267,7 @@ export default function ProfileSettingsPage() {
       }
 
       setProfile(patchRes.data.data)
+      await refreshProfile()
       showToast('Profile saved 🎉')
     } catch (err: unknown) {
       const maybe = err as { response?: { data?: Envelope<ProfileData> } }

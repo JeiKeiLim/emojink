@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { api, useAuth } from '../contexts/AuthContext'
+import { useProfile } from '../contexts/ProfileContext'
 import CopyButton from '../components/CopyButton'
 import ShareCardModal from '../components/ShareCardModal'
 
@@ -46,13 +47,9 @@ function unwrap<T>(res: { data: T | { data: T } }): T {
   return payload as T
 }
 
-interface LandingProfile {
-  username: string | null
-  is_public: boolean
-}
-
 export default function LandingPage() {
   const { isAuthenticated } = useAuth()
+  const { profile: landingProfile } = useProfile()
   const [factIndex, setFactIndex] = useState(0)
   const [factVisible, setFactVisible] = useState(true)
 
@@ -63,9 +60,6 @@ export default function LandingPage() {
   const [error, setError] = useState('')
   const [rerolling, setRerolling] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
-  const [landingProfile, setLandingProfile] = useState<LandingProfile | null>(
-    null,
-  )
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -77,32 +71,6 @@ export default function LandingPage() {
     }, 4000)
     return () => clearInterval(interval)
   }, [])
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setLandingProfile(null)
-      return
-    }
-    let cancelled = false
-    api
-      .get<{ data: LandingProfile | null; error: unknown }>('/profiles/me')
-      .then((res) => {
-        if (cancelled) return
-        const data = res.data?.data
-        if (data) {
-          setLandingProfile({
-            username: data.username ?? null,
-            is_public: !!data.is_public,
-          })
-        }
-      })
-      .catch(() => {
-        /* silent */
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [isAuthenticated])
 
   async function handleShorten() {
     const trimmed = url.trim()

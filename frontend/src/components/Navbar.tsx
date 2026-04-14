@@ -1,49 +1,13 @@
-import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, useAuth } from '../contexts/AuthContext'
+import { useAuth } from '../contexts/AuthContext'
+import { useProfile } from '../contexts/ProfileContext'
 import { useSound } from '../contexts/SoundContext'
 import './Navbar.css'
-
-interface NavbarProfile {
-  username: string | null
-  is_public: boolean
-}
-
-interface Envelope<T> {
-  data: T | null
-  error: { code: string; message: string } | null
-}
 
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth()
   const { enabled: soundOn, toggle: toggleSound } = useSound()
-  const [profile, setProfile] = useState<NavbarProfile | null>(null)
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setProfile(null)
-      return
-    }
-    let cancelled = false
-    api
-      .get<Envelope<NavbarProfile>>('/profiles/me')
-      .then((res) => {
-        if (cancelled) return
-        const data = res.data?.data
-        if (data) {
-          setProfile({
-            username: data.username ?? null,
-            is_public: !!data.is_public,
-          })
-        }
-      })
-      .catch(() => {
-        /* silent — navbar stays functional even if /me fails */
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [isAuthenticated])
+  const { profile } = useProfile()
 
   const profileHref =
     profile && profile.username && profile.is_public

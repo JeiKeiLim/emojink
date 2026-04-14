@@ -4,16 +4,36 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import ProfileSettingsPage from './ProfileSettingsPage'
 import { ToastProvider } from '../contexts/ToastContext'
-import { api } from '../contexts/AuthContext'
+import { AuthProvider, api } from '../contexts/AuthContext'
+import { ProfileProvider } from '../contexts/ProfileContext'
+
+vi.mock('../contexts/ProfileContext', async () => {
+  const actual = await vi.importActual<typeof import('../contexts/ProfileContext')>('../contexts/ProfileContext')
+  return { ...actual }
+})
+
+import * as ProfileModule from '../contexts/ProfileContext'
 
 function renderPage() {
-  return render(
-    <ToastProvider>
-      <MemoryRouter initialEntries={['/profile/settings']}>
-        <ProfileSettingsPage />
-      </MemoryRouter>
-    </ToastProvider>,
+  const refreshFn = vi.fn()
+  vi.spyOn(ProfileModule, 'useProfile').mockReturnValue({
+    profile: null,
+    loading: false,
+    error: null,
+    refresh: refreshFn,
+  })
+  const result = render(
+    <AuthProvider>
+      <ProfileProvider>
+        <ToastProvider>
+          <MemoryRouter initialEntries={['/profile/settings']}>
+            <ProfileSettingsPage />
+          </MemoryRouter>
+        </ToastProvider>
+      </ProfileProvider>
+    </AuthProvider>,
   )
+  return { ...result, refreshFn }
 }
 
 function ok<T>(data: T) {

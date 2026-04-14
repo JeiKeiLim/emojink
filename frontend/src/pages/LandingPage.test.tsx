@@ -4,15 +4,35 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import LandingPage from './LandingPage'
 import { AuthProvider, api } from '../contexts/AuthContext'
+import { ProfileProvider } from '../contexts/ProfileContext'
 import { ToastProvider } from '../contexts/ToastContext'
+import type { Profile } from '../contexts/ProfileContext'
+
+vi.mock('../contexts/ProfileContext', async () => {
+  const actual = await vi.importActual<typeof import('../contexts/ProfileContext')>('../contexts/ProfileContext')
+  return { ...actual }
+})
+
+import * as ProfileModule from '../contexts/ProfileContext'
+
+function mockProfile(profile: Profile | null) {
+  vi.spyOn(ProfileModule, 'useProfile').mockReturnValue({
+    profile,
+    loading: false,
+    error: null,
+    refresh: vi.fn(),
+  })
+}
 
 function renderLanding() {
   return render(
     <MemoryRouter>
       <AuthProvider>
-        <ToastProvider>
-          <LandingPage />
-        </ToastProvider>
+        <ProfileProvider>
+          <ToastProvider>
+            <LandingPage />
+          </ToastProvider>
+        </ProfileProvider>
       </AuthProvider>
     </MemoryRouter>,
   )
@@ -37,6 +57,7 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
   })
 
   it('POSTs /links/candidate on Shorten click and renders emoji + Keep/Re-roll buttons', async () => {
+    mockProfile(null)
     const postSpy = vi.spyOn(api, 'post').mockResolvedValueOnce(
       envelope({
         candidate_id: 'cand-1',
@@ -67,6 +88,7 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
   })
 
   it('allows exactly 3 rerolls then disables the button and shows no-rerolls hint', async () => {
+    mockProfile(null)
     const postSpy = vi
       .spyOn(api, 'post')
       .mockResolvedValueOnce(
@@ -110,7 +132,6 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
       expect(screen.getByTestId('candidate-emoji')).toHaveTextContent('🐙🎨'),
     )
 
-    // reroll 1 → 2 left
     await userEvent.click(screen.getByTestId('candidate-reroll-btn'))
     await waitFor(() =>
       expect(screen.getByTestId('candidate-emoji')).toHaveTextContent('🌮🦄'),
@@ -119,7 +140,6 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
       'Re-roll (2 left)',
     )
 
-    // reroll 2 → 1 left
     await userEvent.click(screen.getByTestId('candidate-reroll-btn'))
     await waitFor(() =>
       expect(screen.getByTestId('candidate-emoji')).toHaveTextContent('🍕🎉'),
@@ -128,7 +148,6 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
       'Re-roll (1 left)',
     )
 
-    // reroll 3 → 0 left — button becomes disabled
     await userEvent.click(screen.getByTestId('candidate-reroll-btn'))
     await waitFor(() =>
       expect(screen.getByTestId('candidate-emoji')).toHaveTextContent('🚀✨'),
@@ -140,13 +159,13 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
     expect(rerollBtn.disabled).toBe(true)
     expect(screen.getByTestId('no-rerolls-hint')).toBeInTheDocument()
 
-    // A 4th click (the "one too many") must not fire another request
     const callsBefore = postSpy.mock.calls.length
     await userEvent.click(rerollBtn)
     expect(postSpy.mock.calls.length).toBe(callsBefore)
   })
 
   it('confirms the candidate, transitions to success state with CopyButton, and hides the re-roll button', async () => {
+    mockProfile(null)
     vi.spyOn(api, 'post')
       .mockResolvedValueOnce(
         envelope({
@@ -184,7 +203,6 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
       expect(screen.getByTestId('confirmed-success')).toBeInTheDocument(),
     )
 
-    // Re-roll UI gone, copy button present
     expect(screen.queryByTestId('candidate-reroll-btn')).not.toBeInTheDocument()
     expect(screen.queryByTestId('candidate-preview')).not.toBeInTheDocument()
     expect(screen.getByTestId('copy-button')).toBeInTheDocument()
@@ -195,6 +213,7 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
   })
 
   it('copy click in candidate state copies URL, fires confirm POST, and transitions to confirmed', async () => {
+    mockProfile(null)
     const postSpy = vi
       .spyOn(api, 'post')
       .mockResolvedValueOnce(
@@ -228,25 +247,21 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
       expect(screen.getByTestId('candidate-preview')).toBeInTheDocument(),
     )
 
-    // Copy button inside candidate-preview → copies URL + triggers confirm
     const copyBtn = screen.getByTestId('copy-button')
     await userEvent.click(copyBtn)
 
-    // (a) clipboard.writeText was called with the candidate URL
     await waitFor(() =>
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
         'localhost:8080/🐙🎨',
       ),
     )
 
-    // (b) POST /links/candidate/cand-1/confirm was called
     await waitFor(() =>
       expect(postSpy).toHaveBeenCalledWith(
         '/links/candidate/cand-1/confirm',
       ),
     )
 
-    // (c) state transitions to confirmed
     await waitFor(() =>
       expect(screen.getByTestId('confirmed-success')).toBeInTheDocument(),
     )
@@ -263,12 +278,7 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
       JSON.stringify({ id: 'u1', email: 'alice@example.com' }),
     )
 
-    vi.spyOn(api, 'get').mockResolvedValueOnce({
-      data: {
-        data: { username: 'alice', is_public: true },
-        error: null,
-      },
-    } as never)
+    mockProfile({ username: 'alice', is_public: true })
 
     vi.spyOn(api, 'post')
       .mockResolvedValueOnce(
@@ -320,12 +330,7 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
       JSON.stringify({ id: 'u1', email: 'alice@example.com' }),
     )
 
-    vi.spyOn(api, 'get').mockResolvedValueOnce({
-      data: {
-        data: { username: null, is_public: true },
-        error: null,
-      },
-    } as never)
+    mockProfile({ username: null, is_public: true })
 
     vi.spyOn(api, 'post')
       .mockResolvedValueOnce(
@@ -370,6 +375,7 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
   })
 
   it('surfaces backend errors without transitioning past idle', async () => {
+    mockProfile(null)
     vi.spyOn(api, 'post').mockRejectedValueOnce({
       response: { data: { detail: 'Rate limited' } },
     })
@@ -388,7 +394,6 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
       ),
     )
     expect(screen.queryByTestId('candidate-preview')).not.toBeInTheDocument()
-    // Input still there, can retry
     expect(screen.getByTestId('landing-shorten-btn')).toBeInTheDocument()
   })
 })

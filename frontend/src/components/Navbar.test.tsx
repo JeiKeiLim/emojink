@@ -2,8 +2,17 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Navbar from './Navbar'
-import { AuthProvider, api } from '../contexts/AuthContext'
+import { AuthProvider } from '../contexts/AuthContext'
+import { ProfileProvider } from '../contexts/ProfileContext'
 import { SoundProvider } from '../contexts/SoundContext'
+import type { Profile } from '../contexts/ProfileContext'
+
+vi.mock('../contexts/ProfileContext', async () => {
+  const actual = await vi.importActual<typeof import('../contexts/ProfileContext')>('../contexts/ProfileContext')
+  return { ...actual }
+})
+
+import * as ProfileModule from '../contexts/ProfileContext'
 
 function authedStorage() {
   localStorage.setItem('emojink_token', 'fake.jwt.token')
@@ -13,20 +22,27 @@ function authedStorage() {
   )
 }
 
+function mockProfile(profile: Profile | null) {
+  vi.spyOn(ProfileModule, 'useProfile').mockReturnValue({
+    profile,
+    loading: false,
+    error: null,
+    refresh: vi.fn(),
+  })
+}
+
 function renderNavbar() {
   return render(
     <MemoryRouter>
       <AuthProvider>
-        <SoundProvider>
-          <Navbar />
-        </SoundProvider>
+        <ProfileProvider>
+          <SoundProvider>
+            <Navbar />
+          </SoundProvider>
+        </ProfileProvider>
       </AuthProvider>
     </MemoryRouter>,
   )
-}
-
-function ok<T>(data: T) {
-  return { data: { data, error: null } } as never
 }
 
 describe('Navbar', () => {
@@ -41,6 +57,7 @@ describe('Navbar', () => {
   })
 
   it('guest navbar shows Trending / Sign Up / Login only — no Settings, no My Profile', () => {
+    mockProfile(null)
     renderNavbar()
 
     expect(screen.getByRole('link', { name: /trending/i })).toBeInTheDocument()
@@ -59,9 +76,7 @@ describe('Navbar', () => {
 
   it('authed with public username shows Settings + My Profile → /@alice', async () => {
     authedStorage()
-    vi.spyOn(api, 'get').mockResolvedValueOnce(
-      ok({ username: 'alice', is_public: true }),
-    )
+    mockProfile({ username: 'alice', is_public: true })
 
     renderNavbar()
 
@@ -77,7 +92,6 @@ describe('Navbar', () => {
       ),
     )
 
-    // Dashboard / My Links / Trending also present
     expect(screen.getByRole('link', { name: /dashboard/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /my links/i })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /trending/i })).toBeInTheDocument()
@@ -86,9 +100,7 @@ describe('Navbar', () => {
 
   it('authed with null username shows Settings and My Profile → /profile/settings#username', async () => {
     authedStorage()
-    vi.spyOn(api, 'get').mockResolvedValueOnce(
-      ok({ username: null, is_public: true }),
-    )
+    mockProfile({ username: null, is_public: true })
 
     renderNavbar()
 
@@ -97,8 +109,6 @@ describe('Navbar', () => {
       '/profile/settings',
     )
 
-    // /me hasn't loaded yet → default is /profile/settings#username; after
-    // load with username===null it should stay on that nudge target.
     await waitFor(() => {
       expect(screen.getByTestId('navbar-my-profile-link')).toHaveAttribute(
         'href',
@@ -109,9 +119,7 @@ describe('Navbar', () => {
 
   it('authed with private profile (is_public=false) shows Settings and My Profile → /profile/settings#username', async () => {
     authedStorage()
-    vi.spyOn(api, 'get').mockResolvedValueOnce(
-      ok({ username: 'alice', is_public: false }),
-    )
+    mockProfile({ username: 'alice', is_public: false })
 
     renderNavbar()
 

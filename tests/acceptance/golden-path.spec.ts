@@ -129,7 +129,6 @@ test.describe.serial('acceptance-golden-path', () => {
     // Step 4: Navbar → My Profile, assert /@<username> + display name
     // + BadgeGrid.
     // ================================================================
-    test.fail(true, 'wiring-defect: Navbar caches /profiles/me per isAuthenticated and does not refresh after PATCH /me save — navbar-my-profile-link points at /profile/settings#username until page reload. See frontend/src/components/Navbar.tsx Navbar.useEffect profile fetch.');
     await expect(page.getByTestId('navbar-my-profile-link')).toBeVisible({
       timeout: TIMEOUT,
     });
