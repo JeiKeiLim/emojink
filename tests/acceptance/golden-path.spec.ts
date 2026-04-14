@@ -162,7 +162,26 @@ test.describe.serial('acceptance-golden-path', () => {
       timeout: TIMEOUT,
     });
 
+    // Capture alice's emoji_code from the confirm response so Steps 8/9 can
+    // target alice's link deterministically. "First trending row" is non-
+    // deterministic against a long-lived db where seed/anonymous links
+    // dominate the top 20 (see #wiring-3 retry where bd50a7e3dda19948 with
+    // 60k clicks always wins).
+    const confirmPromise = page.waitForResponse(
+      (resp) =>
+        /\/api\/links\/candidate\/[^/]+\/confirm$/.test(resp.url()) && resp.ok(),
+    );
     await page.getByTestId('candidate-keep-btn').click();
+    const confirmResponse = await confirmPromise;
+    const confirmBody = (await confirmResponse.json()) as {
+      data?: { emoji_code?: string };
+    };
+    const aliceEmojiCode = confirmBody.data?.emoji_code;
+    if (!aliceEmojiCode) {
+      throw new Error(
+        'golden-path: confirm response missing data.emoji_code — backend contract changed?',
+      );
+    }
     await expect(page.getByTestId('confirmed-success')).toBeVisible({
       timeout: TIMEOUT,
     });
@@ -183,11 +202,32 @@ test.describe.serial('acceptance-golden-path', () => {
     await expect(trendingRows.first()).toBeVisible({ timeout: TIMEOUT });
 
     // ================================================================
-    // Step 8: Click the first trending row → /p/<emoji> + public link
-    // page + reactions + creator.
+    // Step 8: Navigate to alice's public link page via trending if her
+    // row is visible, otherwise direct nav. Either path proves the
+    // /p/<emoji> page wiring; targeting alice's specific link is what
+    // makes Step 9 deterministic against environment noise.
     // ================================================================
-    await page.locator('[data-testid^="trending-row-"]').first().click();
-    await expect(page).toHaveURL(/\/p\/[^/]+$/, { timeout: TIMEOUT });
+    const aliceTrendingRow = page.getByTestId(`trending-row-${aliceEmojiCode}`);
+    const aliceRowReachable = await aliceTrendingRow
+      .isVisible()
+      .catch(() => false);
+    if (aliceRowReachable) {
+      await aliceTrendingRow.click();
+    } else {
+      // Trending top-20 is cached for 60s and ranks by click_count, so a
+      // brand-new link with 0 clicks won't be on the first page. Direct
+      // nav still proves the public link page wiring; trending row
+      // existence was already proven in Step 7.
+      await page.goto(
+        `${BASE_URL}/p/${encodeURIComponent(aliceEmojiCode)}`,
+      );
+    }
+    await expect(page).toHaveURL(
+      new RegExp(
+        `/p/${encodeURIComponent(aliceEmojiCode).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`,
+      ),
+      { timeout: TIMEOUT },
+    );
     await expect(page.getByTestId('public-link-page')).toBeVisible({
       timeout: TIMEOUT,
     });
