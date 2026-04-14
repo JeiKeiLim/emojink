@@ -9,6 +9,13 @@ interface TrendingItem {
   emoji_code: string
   click_count: number
   created_at: string
+  top_reaction_emoji?: string | null
+  top_reaction_count?: number
+}
+
+function formatCount(n: number): string {
+  if (n >= 1000) return `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k`
+  return String(n)
 }
 
 const RANK_COLORS = [
@@ -104,6 +111,16 @@ export default function TrendingPage() {
               <div className="trending-card-stats">
                 <span className="trending-card-clicks">
                   {item.click_count} click{item.click_count !== 1 ? 's' : ''}
+                  {item.top_reaction_emoji && (item.top_reaction_count ?? 0) > 0 && (
+                    <span
+                      data-testid={`trending-top-reaction-${item.emoji_code}`}
+                      className="trending-card-top-reaction"
+                    >
+                      {' · '}
+                      {item.top_reaction_emoji}
+                      {formatCount(item.top_reaction_count ?? 0)}
+                    </span>
+                  )}
                 </span>
                 <span className="trending-card-time">
                   {timeAgo(item.created_at)}
