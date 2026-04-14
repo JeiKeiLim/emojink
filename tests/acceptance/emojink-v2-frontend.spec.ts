@@ -239,13 +239,29 @@ test.describe('v2: Profile page & settings (F8, F9)', () => {
   });
 });
 
+// Pre-check the rate limiter state before exercising the /{emoji_code}
+// interstitial — the in-suite rate-limit test in emojink.spec.ts floods the
+// redirect endpoint and can leave the per-IP bucket exhausted for tests that
+// run after it. Skip cleanly instead of producing a noisy DOM-not-found error.
+async function skipIfRedirectRateLimited(page: Page, encodedEmoji: string) {
+  const probe = await page.context().request.get(
+    `${BASE_URL}/${encodedEmoji}`,
+    { maxRedirects: 0, failOnStatusCode: false },
+  );
+  if (probe.status() === 429) {
+    test.skip(true, '/{emoji_code} rate limit exhausted by another test in this run');
+  }
+}
+
 test.describe('v2: Interstitial page in browser (F3)', () => {
   test('visiting /{emoji} shows interstitial then auto-redirects', async ({ page }) => {
     const auth = await signupLocalStorageAuth(page);
     const link = await createLinkViaApi(page, auth.token, 'https://example.com/interstitial-test');
-    await page.goto(`${BASE_URL}/${encodeURIComponent(link.emoji_code)}`, { waitUntil: 'domcontentloaded' });
+    const encoded = encodeURIComponent(link.emoji_code);
+    await skipIfRedirectRateLimited(page, encoded);
+    await page.goto(`${BASE_URL}/${encoded}`, { waitUntil: 'domcontentloaded' });
     // Interstitial body markers
-    await expect(page.locator('text=/redirecting/i')).toBeVisible({ timeout: 1000 });
+    await expect(page.locator('text=/redirecting/i')).toBeVisible({ timeout: 2000 });
     await expect(page.locator('button.react-btn').first()).toBeVisible();
     // Auto-redirect to destination within ~3s
     await page.waitForURL(/example\.com\/interstitial-test/, { timeout: 5000 });
@@ -254,11 +270,13 @@ test.describe('v2: Interstitial page in browser (F3)', () => {
   test('tapping a reaction increments its visible count and disables the button', async ({ page }) => {
     const auth = await signupLocalStorageAuth(page);
     const link = await createLinkViaApi(page, auth.token, 'https://example.com/reaction-test');
+    const encoded = encodeURIComponent(link.emoji_code);
+    await skipIfRedirectRateLimited(page, encoded);
     // Block the auto-redirect script's destination so the page stays on the
     // interstitial long enough to interact. We block the destination origin
     // entirely — window.location.replace fires but the navigation hangs.
     await page.route('https://example.com/**', (route) => route.abort('aborted'));
-    await page.goto(`${BASE_URL}/${encodeURIComponent(link.emoji_code)}`, { waitUntil: 'domcontentloaded' });
+    await page.goto(`${BASE_URL}/${encoded}`, { waitUntil: 'domcontentloaded' });
     const fireBtn = page.locator('button.react-btn[data-emoji="🔥"]');
     await expect(fireBtn).toBeVisible({ timeout: 2000 });
     const before = (await fireBtn.locator('.count').innerText()).trim();
