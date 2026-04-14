@@ -149,7 +149,6 @@ test.describe.serial('acceptance-golden-path', () => {
     // ================================================================
     // Step 5: Back to `/`, use the landing candidate flow.
     // ================================================================
-    test.fail(true, 'wiring-defect: App.tsx Home() routes authed users to DashboardPage, so landing-url-input on LandingPage is unreachable from / for authed users. See frontend/src/App.tsx Home component.');
     await page.goto(`${BASE_URL}/`);
     await expect(page.getByTestId('landing-url-input')).toBeVisible({
       timeout: 5000,

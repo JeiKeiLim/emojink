@@ -25,9 +25,7 @@ function ProtectedRoute({ children }: { children: ReactNode }) {
 }
 
 function Home() {
-  const { isAuthenticated, loading } = useAuth()
-  if (loading) return null
-  return isAuthenticated ? <DashboardPage /> : <LandingPage />
+  return <LandingPage />
 }
 
 function AtUsernameRoute() {
