@@ -75,13 +75,12 @@ test('badge-wiring retry: walkthrough with no duplicate toasts / no N+1 badges f
   const shotLanding = 'test-results/badge-wiring-retry-landing.png';
   await page.screenshot({ path: shotLanding, fullPage: true });
 
-  // Give the BadgeContext time to surface any toast from the newly_earned
-  // payload that the /links/{id}/confirm response should carry.
-  await page.waitForTimeout(2000);
-
-  // Snapshot the landing-page toast state BEFORE we hydrate localStorage
-  // and nav to settings — this isolates the first_link unlock from any
-  // follow-up metadata fetch that the dashboard pages trigger.
+  // Snapshot the landing-page baseline BEFORE we hydrate localStorage and
+  // nav to settings. The anonymous LandingPage session does NOT fire
+  // /profiles/me (gated on isAuthenticated), so the first-link badge
+  // evaluation happens only after the authenticated settings nav. This
+  // isolates the landing baseline (must be zero) from the actual unlock
+  // path that follows.
   const landingToastCount = await page.locator('[data-testid^="badge-unlock-toast-"]').count();
   const landingBadgeCalls = badgeMetadataCalls.length;
 
@@ -98,11 +97,25 @@ test('badge-wiring retry: walkthrough with no duplicate toasts / no N+1 badges f
   // Wiring-1 added a Settings link to the navbar. On the landing page the
   // navbar may only show guest links, so go directly; the route still
   // exercises the /profiles/me fetch that the badge interceptor watches.
+  // Wait for the post-nav /profiles/me round-trip the interceptor watches.
+  // A successful response is the signal the dedupe path has been exercised;
+  // set up the waiter BEFORE navigation so we don't race the request.
+  const profilesMePromise = page.waitForResponse(
+    (r) => /\/api\/profiles\/me(\?|$)/.test(r.url()) && r.status() === 200,
+    { timeout: 10000 },
+  );
   await page.goto(`${BASE_URL}/profile/settings`);
   await expect(page).toHaveURL(/\/profile\/settings/);
+  await profilesMePromise;
 
-  // Allow any post-nav /profiles/me or /users/{id}/badges round-trip to land.
-  await page.waitForTimeout(1500);
+  // The BadgeContext surfaces a toast from the newly_earned payload that the
+  // /profiles/me response carries. Assert the first-link toast is visible —
+  // the assertion itself acts as the wait, so a silent-failure regression
+  // (interceptor → bus → BadgeContext path broken) fails loudly instead of
+  // racing past a fixed waitForTimeout.
+  await expect(page.getByTestId('badge-unlock-toast-first-link')).toBeVisible({
+    timeout: 5000,
+  });
 
   // --- Step 7: screenshot 2 (profile settings page). ---
   const shotSettings = 'test-results/badge-wiring-retry-settings.png';
@@ -128,12 +141,31 @@ test('badge-wiring retry: walkthrough with no duplicate toasts / no N+1 badges f
   }
 
   // --- Assertions that matter for the critic findings. ---
-  // Finding 1 acceptance, part A: on the landing page flow where first_link
-  // was actually earned, the badge metadata GET must be issued at most once
-  // (no re-entry). Pre-fix behavior is ≥2 and grows unbounded with the
-  // self-triggering race.
-  expect(landingBadgeCalls).toBeLessThanOrEqual(1);
+  // Landing baseline: the anonymous LandingPage session does not fire
+  // /profiles/me (gated on isAuthenticated), so neither a toast nor a
+  // /api/users/{id}/badges metadata GET should have happened yet. Exact
+  // zero counts here catch a regression that leaks anonymous /profiles/me
+  // fetches (which would emit newly_earned before the walkthrough has
+  // reached the authenticated nav).
+  expect(landingToastCount).toBe(0);
+  expect(landingBadgeCalls).toBe(0);
 
-  // Part B: no stray console errors from the bus or interceptor.
+  // Settings page: exactly one first-link toast. A zero count is the
+  // silent-failure regression (interceptor → bus → BadgeContext path
+  // broken); a >1 count is the duplicate-toast race where concurrent
+  // /profiles/me fetches (Navbar + ProfileSettingsPage + App Home check)
+  // each re-fire celebrate instead of dedupe'ing via shownRef.
+  expect(settingsToastCount).toBe(1);
+
+  // Cross-page dedupe guarantee: even though THREE components
+  // (Navbar, App Home needsClaim, ProfileSettingsPage) all fire
+  // /profiles/me on mount — and the first response carries
+  // newly_earned=['first-link'] — BadgeContext.celebrate must issue
+  // EXACTLY ONE /api/users/{id}/badges metadata fetch. Pre-fix behavior
+  // is ≥2 (self-triggering re-entry via the shared axios singleton);
+  // a zero means the celebrate() path never ran at all.
+  expect(badgeMetadataCalls.length).toBe(1);
+
+  // No stray console errors from the bus or interceptor.
   expect(consoleErrors.join('\n')).not.toMatch(/badgeEvents|BadgeContext|interceptor/i);
 });
