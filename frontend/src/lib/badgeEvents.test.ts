@@ -8,13 +8,9 @@ import {
 
 describe('badgeEvents bus', () => {
   afterEach(() => {
-    // belt-and-braces: clear any listeners left over by a failing test
-    while (badgeEvents._listenerCount() > 0) {
-      // each .on returns an unsubscribe; we didn't keep it — spin listeners
-      // off by re-subscribing then immediately releasing.
-      const off = badgeEvents.on(() => undefined)
-      off()
-    }
+    // Fully drop any listeners a test (including a failing one) left behind.
+    badgeEvents._resetForTests()
+    expect(badgeEvents._listenerCount()).toBe(0)
   })
 
   it('delivers emitted payloads to subscribers', () => {

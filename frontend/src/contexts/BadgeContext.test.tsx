@@ -24,28 +24,6 @@ function TriggerButton({
   )
 }
 
-function RespondButton() {
-  const { celebrateFromResponse } = useBadgeCelebration()
-  return (
-    <button
-      type="button"
-      onClick={() => {
-        void celebrateFromResponse(
-          {
-            data: {
-              user_id: 'user-99',
-              newly_earned: ['first-link'],
-            },
-            error: null,
-          },
-        )
-      }}
-    >
-      respond
-    </button>
-  )
-}
-
 describe('BadgeContext', () => {
   beforeEach(() => {
     // jsdom lacks matchMedia; supply a default non-reduced-motion stub.
@@ -102,42 +80,6 @@ describe('BadgeContext', () => {
     expect(toast).toHaveTextContent('First Link')
     expect(toast).toHaveTextContent('Created your first link')
     expect(toast).toHaveTextContent('🎉')
-  })
-
-  it('fires a toast when a response envelope contains a newly_earned array', async () => {
-    vi.spyOn(api, 'get').mockResolvedValue({
-      data: {
-        data: {
-          earned: [
-            {
-              slug: 'first-link',
-              name: 'First Link',
-              icon_emoji: '🎉',
-              description: 'Created your first link',
-              earned_at: '2026-04-10T00:00:00',
-            },
-          ],
-          locked: [],
-        },
-        error: null,
-      },
-    } as never)
-
-    render(
-      <BadgeProvider>
-        <RespondButton />
-      </BadgeProvider>,
-    )
-
-    await act(async () => {
-      screen.getByRole('button', { name: 'respond' }).click()
-    })
-
-    await waitFor(() =>
-      expect(
-        screen.getByTestId('badge-unlock-toast-first-link'),
-      ).toBeInTheDocument(),
-    )
   })
 
   it('does not fire duplicate toasts for the same slug', async () => {
@@ -314,5 +256,70 @@ describe('BadgeContext', () => {
     expect(
       screen.getAllByTestId('badge-unlock-toast-first-link'),
     ).toHaveLength(1)
+  })
+
+  it('seals dedupe before awaiting metadata fetch so a re-entrant emit is a no-op', async () => {
+    // Simulates the interceptor race: the metadata GET itself goes through
+    // the badgeResponseInterceptor on `api`, so a response carrying its own
+    // newly_earned would re-enter celebrate via badgeEvents while the first
+    // call is still awaiting. Deferred promise lets us fire the reentrant
+    // emit before the metadata fetch resolves.
+    let resolveGet!: (value: unknown) => void
+    const deferred = new Promise((resolve) => {
+      resolveGet = resolve
+    })
+    const apiGetSpy = vi.spyOn(api, 'get').mockReturnValueOnce(
+      deferred as never,
+    )
+
+    render(
+      <BadgeProvider>
+        <div>ready</div>
+      </BadgeProvider>,
+    )
+
+    // First emit starts celebrate; it seals dedupe then awaits api.get.
+    await act(async () => {
+      badgeEvents.emit({ slugs: ['first-link'], userId: 'user-42' })
+    })
+
+    // Second emit while api.get is still unresolved. Must be a no-op
+    // because the slug was already added to shownRef synchronously.
+    await act(async () => {
+      badgeEvents.emit({ slugs: ['first-link'], userId: 'user-42' })
+    })
+
+    // Now resolve the deferred metadata fetch.
+    await act(async () => {
+      resolveGet({
+        data: {
+          data: {
+            earned: [
+              {
+                slug: 'first-link',
+                name: 'First Link',
+                icon_emoji: '🎉',
+                description: 'Created your first link',
+                earned_at: '2026-04-14T00:00:00',
+              },
+            ],
+            locked: [],
+          },
+          error: null,
+        },
+      })
+    })
+
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('badge-unlock-toast-first-link'),
+      ).toBeInTheDocument(),
+    )
+
+    // Exactly one toast for first-link, exactly one metadata fetch.
+    expect(
+      screen.getAllByTestId('badge-unlock-toast-first-link'),
+    ).toHaveLength(1)
+    expect(apiGetSpy).toHaveBeenCalledTimes(1)
   })
 })

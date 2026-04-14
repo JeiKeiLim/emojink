@@ -13,15 +13,10 @@ import BadgeUnlockToast, {
   type BadgeToastData,
 } from '../components/BadgeUnlockToast'
 import type { EarnedBadge } from '../components/BadgeGrid'
-import {
-  badgeEvents,
-  extractNewlyEarned,
-  extractUserId,
-} from '../lib/badgeEvents'
+import { badgeEvents } from '../lib/badgeEvents'
 
 interface BadgeContextValue {
   celebrate: (slugs: string[], userId?: string) => Promise<void>
-  celebrateFromResponse: (data: unknown, userId?: string) => Promise<void>
   clear: () => void
   active: BadgeToastData[]
 }
@@ -59,6 +54,13 @@ export function BadgeProvider({ children }: { children: ReactNode }) {
       const fresh = slugs.filter((s) => !shownRef.current.has(s))
       if (fresh.length === 0) return
 
+      // Seal the dedupe synchronously BEFORE any await. The metadata fetch
+      // below goes through the same axios singleton as the badgeResponseInterceptor,
+      // so the response itself can re-emit on badgeEvents and re-enter this
+      // callback via the bus subscription. Adding to shownRef first makes
+      // the re-entrant `fresh` list empty and the second call a no-op.
+      for (const slug of fresh) shownRef.current.add(slug)
+
       const uncachedSlugs = fresh.filter(
         (s) => !metaCacheRef.current.has(s),
       )
@@ -76,15 +78,8 @@ export function BadgeProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      const metadata: Record<string, EarnedBadge> = Object.fromEntries(
-        fresh
-          .map((s) => [s, metaCacheRef.current.get(s)] as const)
-          .filter(([, b]) => b !== undefined) as [string, EarnedBadge][],
-      )
-
       const newToasts: BadgeToastData[] = fresh.map((slug) => {
-        const meta = metadata[slug]
-        shownRef.current.add(slug)
+        const meta = metaCacheRef.current.get(slug)
         return {
           id: `${slug}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
           slug,
@@ -99,16 +94,6 @@ export function BadgeProvider({ children }: { children: ReactNode }) {
     [],
   )
 
-  const celebrateFromResponse = useCallback(
-    async (data: unknown, userId?: string) => {
-      const slugs = extractNewlyEarned(data)
-      if (slugs.length === 0) return
-      const uid = userId ?? extractUserId(data)
-      await celebrate(slugs, uid)
-    },
-    [celebrate],
-  )
-
   // Subscribe to the badgeEvents bus. The axios response interceptor
   // registered on `api` (see AuthContext) publishes any newly_earned slugs
   // here. This keeps the detection logic in the API layer and lets the
@@ -121,8 +106,8 @@ export function BadgeProvider({ children }: { children: ReactNode }) {
   }, [celebrate])
 
   const value = useMemo<BadgeContextValue>(
-    () => ({ celebrate, celebrateFromResponse, clear, active }),
-    [celebrate, celebrateFromResponse, clear, active],
+    () => ({ celebrate, clear, active }),
+    [celebrate, clear, active],
   )
 
   return (

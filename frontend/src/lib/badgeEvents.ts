@@ -27,6 +27,9 @@ export const badgeEvents = {
   _listenerCount(): number {
     return listeners.size
   },
+  _resetForTests(): void {
+    listeners.clear()
+  },
 }
 
 function readNewlyEarnedArray(obj: Record<string, unknown>): string[] {
