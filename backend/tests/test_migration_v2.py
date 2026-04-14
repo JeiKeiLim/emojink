@@ -273,7 +273,11 @@ def test_downgrade_reverses_v2_schema():
         tables = asyncio.run(_fetch_table_names(plain_url))
         assert EXPECTED_V2_TABLES <= tables
 
-        r2 = _run_alembic(["downgrade", "-1"], async_url)
+        # Downgrade all the way back to the last v1 revision so every v2
+        # migration (social_iteration + the later badge-eval column add-ons)
+        # is unwound. Using ``-1`` would only reverse the latest stacked
+        # migration and leave the v2 tables in place.
+        r2 = _run_alembic(["downgrade", "92ea933d8176"], async_url)
         assert r2.returncode == 0, (
             f"downgrade failed:\nstdout={r2.stdout}\nstderr={r2.stderr}"
         )
