@@ -256,6 +256,119 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
     )
   })
 
+  it('shows a Go to Profile → link in the confirmed success card when authed with public username', async () => {
+    localStorage.setItem('emojink_token', 'fake.jwt.token')
+    localStorage.setItem(
+      'emojink_user',
+      JSON.stringify({ id: 'u1', email: 'alice@example.com' }),
+    )
+
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: {
+        data: { username: 'alice', is_public: true },
+        error: null,
+      },
+    } as never)
+
+    vi.spyOn(api, 'post')
+      .mockResolvedValueOnce(
+        envelope({
+          candidate_id: 'cand-1',
+          emoji_code: '🐙🎨',
+          rerolls_remaining: 3,
+        }) as never,
+      )
+      .mockResolvedValueOnce(
+        envelope(
+          {
+            id: 'link-1',
+            emoji_code: '🐙🎨',
+            original_url: 'https://example.com',
+            created_at: new Date().toISOString(),
+            expires_at: null,
+          },
+          201,
+        ) as never,
+      )
+
+    renderLanding()
+
+    await userEvent.type(
+      screen.getByTestId('landing-url-input'),
+      'https://example.com',
+    )
+    await userEvent.click(screen.getByTestId('landing-shorten-btn'))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('candidate-keep-btn')).toBeInTheDocument(),
+    )
+    await userEvent.click(screen.getByTestId('candidate-keep-btn'))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('confirmed-success')).toBeInTheDocument(),
+    )
+
+    const goToProfile = await screen.findByTestId('landing-go-to-profile')
+    expect(goToProfile).toHaveAttribute('href', '/@alice')
+    expect(goToProfile).toHaveTextContent(/Go to Profile/i)
+  })
+
+  it('does NOT show Go to Profile → link when the authed user has no public username', async () => {
+    localStorage.setItem('emojink_token', 'fake.jwt.token')
+    localStorage.setItem(
+      'emojink_user',
+      JSON.stringify({ id: 'u1', email: 'alice@example.com' }),
+    )
+
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: {
+        data: { username: null, is_public: true },
+        error: null,
+      },
+    } as never)
+
+    vi.spyOn(api, 'post')
+      .mockResolvedValueOnce(
+        envelope({
+          candidate_id: 'cand-1',
+          emoji_code: '🐙🎨',
+          rerolls_remaining: 3,
+        }) as never,
+      )
+      .mockResolvedValueOnce(
+        envelope(
+          {
+            id: 'link-1',
+            emoji_code: '🐙🎨',
+            original_url: 'https://example.com',
+            created_at: new Date().toISOString(),
+            expires_at: null,
+          },
+          201,
+        ) as never,
+      )
+
+    renderLanding()
+
+    await userEvent.type(
+      screen.getByTestId('landing-url-input'),
+      'https://example.com',
+    )
+    await userEvent.click(screen.getByTestId('landing-shorten-btn'))
+
+    await userEvent.click(
+      await screen.findByTestId('candidate-keep-btn'),
+    )
+
+    await waitFor(() =>
+      expect(screen.getByTestId('confirmed-success')).toBeInTheDocument(),
+    )
+
+    expect(
+      screen.queryByTestId('landing-go-to-profile'),
+    ).not.toBeInTheDocument()
+  })
+
   it('surfaces backend errors without transitioning past idle', async () => {
     vi.spyOn(api, 'post').mockRejectedValueOnce({
       response: { data: { detail: 'Rate limited' } },
