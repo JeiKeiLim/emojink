@@ -17,6 +17,7 @@ Covers:
 Tests exercise the real FastAPI app over an in-process ASGI transport so the
 router, dependency injection, DB writes, and evaluator all run end-to-end.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -156,9 +157,7 @@ async def test_link_clicks_single_viral_at_1000(
     user_uuid = uuid.UUID(user["user_id"])
 
     # Seed: insert a single link with exactly 999 clicks → below threshold.
-    link_id = await _insert_link(
-        _override_db_and_redis, user_uuid, click_count=999
-    )
+    link_id = await _insert_link(_override_db_and_redis, user_uuid, click_count=999)
     async with _override_db_and_redis() as db:
         below = await evaluate_badges(user_uuid, db)
     assert "viral" not in below, "999 clicks should not award viral"
@@ -259,9 +258,7 @@ async def test_reroll_maxed_awards_reroll_junkie(
     assert "reroll-junkie" not in before
 
     # A second link with the flag set DOES award it.
-    await _insert_link(
-        _override_db_and_redis, user_uuid, created_with_max_reroll=True
-    )
+    await _insert_link(_override_db_and_redis, user_uuid, created_with_max_reroll=True)
     async with _override_db_and_redis() as db:
         after = await evaluate_badges(user_uuid, db)
     assert "reroll-junkie" in after

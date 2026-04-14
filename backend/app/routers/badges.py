@@ -8,6 +8,7 @@
 Envelope: responses share the ``{"data": ..., "error": ...}`` shape that the
 rest of the v2 API uses.
 """
+
 from __future__ import annotations
 
 from datetime import datetime, timezone
@@ -192,9 +193,10 @@ async def get_user_badges(
     if has_pending_writes:
         from app.database import async_session as default_sessionmaker
 
-        sessionmaker = getattr(
-            request.app.state, "test_sessionmaker", None
-        ) or default_sessionmaker
+        sessionmaker = (
+            getattr(request.app.state, "test_sessionmaker", None)
+            or default_sessionmaker
+        )
         background_tasks.add_task(
             persist_new_badges_in_background, user_id, sessionmaker
         )

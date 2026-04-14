@@ -33,4 +33,6 @@ async def generate_emoji_code(
             )
             if result.scalar_one_or_none() is None:
                 return code
-    raise RuntimeError("Failed to generate unique emoji code after exhausting all lengths")
+    raise RuntimeError(
+        "Failed to generate unique emoji code after exhausting all lengths"
+    )

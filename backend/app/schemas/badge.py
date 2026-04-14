@@ -1,4 +1,5 @@
 """Pydantic schemas for the badge endpoints (spec §F11)."""
+
 from __future__ import annotations
 
 from datetime import datetime

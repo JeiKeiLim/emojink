@@ -11,6 +11,7 @@ Requires:
 - asyncpg (already in requirements.txt).
 - alembic on PATH (already in requirements.txt).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -56,7 +57,7 @@ def _parse_database_url() -> tuple[str, str]:
 
     # Strip SQLAlchemy driver prefix: `postgresql+asyncpg://...` -> `postgresql://...`
     if raw.startswith("postgresql+asyncpg://"):
-        raw = "postgresql://" + raw[len("postgresql+asyncpg://"):]
+        raw = "postgresql://" + raw[len("postgresql+asyncpg://") :]
 
     # Split off the db name, substitute our test db.
     head, _, _tail = raw.rpartition("/")
@@ -118,7 +119,12 @@ def migrated_db():
     )
 
     try:
-        yield {"async_url": async_url, "plain_url": plain_url, "admin_dsn": admin_dsn, "test_db": test_db}
+        yield {
+            "async_url": async_url,
+            "plain_url": plain_url,
+            "admin_dsn": admin_dsn,
+            "test_db": test_db,
+        }
     finally:
         asyncio.run(_drop_test_db(admin_dsn, test_db))
 
@@ -284,14 +290,10 @@ def test_downgrade_reverses_v2_schema():
 
         tables_after = asyncio.run(_fetch_table_names(plain_url))
         still_present = EXPECTED_V2_TABLES & tables_after
-        assert not still_present, (
-            f"downgrade left v2 tables behind: {still_present}"
-        )
+        assert not still_present, f"downgrade left v2 tables behind: {still_present}"
 
         link_cols = asyncio.run(_fetch_column_names(plain_url, "links"))
         leftover = EXPECTED_LINKS_COLUMNS & link_cols
-        assert not leftover, (
-            f"downgrade left v2 links columns behind: {leftover}"
-        )
+        assert not leftover, f"downgrade left v2 links columns behind: {leftover}"
     finally:
         asyncio.run(_drop_test_db(admin_dsn, test_db))

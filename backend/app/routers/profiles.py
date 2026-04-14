@@ -75,13 +75,9 @@ def _error(code: str, message: str) -> dict[str, Any]:
     return {"code": code, "message": message}
 
 
-async def _get_or_create_profile(
-    db: AsyncSession, user_id: UUID
-) -> UserProfile:
+async def _get_or_create_profile(db: AsyncSession, user_id: UUID) -> UserProfile:
     """Fetch the caller's profile row; lazily create one if the v2 backfill missed them."""
-    result = await db.execute(
-        select(UserProfile).where(UserProfile.user_id == user_id)
-    )
+    result = await db.execute(select(UserProfile).where(UserProfile.user_id == user_id))
     profile = result.scalar_one_or_none()
     if profile is None:
         profile = UserProfile(user_id=user_id)
@@ -234,9 +230,7 @@ async def get_public_profile(
     """Public profile lookup. 404 if username is unclaimed or profile is private."""
     lookup = username.strip().lower()
 
-    result = await db.execute(
-        select(UserProfile).where(UserProfile.username == lookup)
-    )
+    result = await db.execute(select(UserProfile).where(UserProfile.username == lookup))
     profile = result.scalar_one_or_none()
 
     if profile is None or profile.username is None or not profile.is_public:
@@ -283,21 +277,25 @@ async def get_public_profile(
     ]
 
     public_links_rows = (
-        await db.execute(
-            select(Link)
-            .where(Link.user_id == profile.user_id)
-            .order_by(Link.click_count.desc())
-            .limit(10)
+        (
+            await db.execute(
+                select(Link)
+                .where(Link.user_id == profile.user_id)
+                .order_by(Link.click_count.desc())
+                .limit(10)
+            )
         )
-    ).scalars().all()
+        .scalars()
+        .all()
+    )
     public_links = [
         {
-            "emoji_code": l.emoji_code,
-            "destination_title": l.destination_title,
-            "original_url": l.original_url,
-            "click_count": int(l.click_count or 0),
+            "emoji_code": link.emoji_code,
+            "destination_title": link.destination_title,
+            "original_url": link.original_url,
+            "click_count": int(link.click_count or 0),
         }
-        for l in public_links_rows
+        for link in public_links_rows
     ]
 
     public = PublicProfileRead(

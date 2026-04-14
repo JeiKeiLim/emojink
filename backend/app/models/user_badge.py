@@ -4,6 +4,7 @@ Records which users have earned which badges and when. Primary key
 (user_id, badge_id) makes re-awarding idempotent — inserts are swallowed
 with ON CONFLICT DO NOTHING in the evaluator.
 """
+
 from __future__ import annotations
 
 import uuid

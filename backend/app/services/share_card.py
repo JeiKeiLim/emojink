@@ -85,14 +85,18 @@ def _load_font(size: int) -> ImageFont.ImageFont:
     return ImageFont.load_default()
 
 
-def _render_color_emoji(canvas: Image.Image, emoji: str, xy: tuple[int, int], target_px: int) -> None:
+def _render_color_emoji(
+    canvas: Image.Image, emoji: str, xy: tuple[int, int], target_px: int
+) -> None:
     """Rasterize an emoji through NotoColorEmoji, downscale, and paste.
 
     Wrapped in try/except by the caller. This function itself must raise on
     any error so the fallback path is taken.
     """
     if not NOTO_COLOR_EMOJI_PATH.exists():
-        raise FileNotFoundError(f"NotoColorEmoji.ttf not found at {NOTO_COLOR_EMOJI_PATH}")
+        raise FileNotFoundError(
+            f"NotoColorEmoji.ttf not found at {NOTO_COLOR_EMOJI_PATH}"
+        )
 
     font = ImageFont.truetype(str(NOTO_COLOR_EMOJI_PATH), size=109)
     glyph = Image.new("RGBA", (256 * max(len(emoji), 1), 256), (0, 0, 0, 0))
@@ -109,7 +113,13 @@ def _render_color_emoji(canvas: Image.Image, emoji: str, xy: tuple[int, int], ta
     canvas.paste(resized, xy, resized)
 
 
-def _wrap_title(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.ImageFont, max_width: int, max_lines: int = 2) -> list[str]:
+def _wrap_title(
+    draw: ImageDraw.ImageDraw,
+    text: str,
+    font: ImageFont.ImageFont,
+    max_width: int,
+    max_lines: int = 2,
+) -> list[str]:
     words = text.split()
     if not words:
         return [""]
@@ -137,7 +147,7 @@ def _wrap_title(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.ImageFont,
 
     if len(lines) == max_lines:
         # Ensure last line fits including ellipsis if truncated overall text.
-        remaining_words = words[sum(len(l.split()) for l in lines):]
+        remaining_words = words[sum(len(line.split()) for line in lines) :]
         if remaining_words:
             last = lines[-1]
             while last and draw.textlength(last + "…", font=font) > max_width:
@@ -168,7 +178,9 @@ def _stats_text(clicks: int, reactions: int, username: str | None) -> str:
 def _username_of(user_profile: Any) -> str | None:
     if user_profile is None:
         return None
-    return getattr(user_profile, "username", None) or getattr(user_profile, "display_name", None)
+    return getattr(user_profile, "username", None) or getattr(
+        user_profile, "display_name", None
+    )
 
 
 def _title_of(link: Any) -> str:
@@ -222,18 +234,27 @@ def render_png(link: Any, user_profile: Any, reactions_count: int = 0) -> bytes:
         fallback_font = _load_font(92)
         draw.text(emoji_xy, "🎉", font=fallback_font, fill=_BRAND_COLOR)
         small_code_font = _load_font(36)
-        draw.text((emoji_xy[0], emoji_xy[1] + 110), emoji_code, font=small_code_font, fill=_BRAND_COLOR)
+        draw.text(
+            (emoji_xy[0], emoji_xy[1] + 110),
+            emoji_code,
+            font=small_code_font,
+            fill=_BRAND_COLOR,
+        )
 
     # --- Brand (top-right) -------------------------------------------------
     brand_font = _load_font(44)
     brand_text = "Emojink"
     brand_w = draw.textlength(brand_text, font=brand_font)
-    draw.text((width - 64 - brand_w, 72), brand_text, font=brand_font, fill=_BRAND_COLOR)
+    draw.text(
+        (width - 64 - brand_w, 72), brand_text, font=brand_font, fill=_BRAND_COLOR
+    )
 
     # --- Destination title (bottom-left) -----------------------------------
     title_font = _load_font(40)
     title_max_w = width - 64 - 240  # leave room for QR
-    title_lines = _wrap_title(draw, _title_of(link), title_font, title_max_w, max_lines=2)
+    title_lines = _wrap_title(
+        draw, _title_of(link), title_font, title_max_w, max_lines=2
+    )
     title_y = height - 64 - (len(title_lines) * 52) - 48  # 48 for stats below
     for idx, line in enumerate(title_lines):
         draw.text((64, title_y + idx * 52), line, font=title_font, fill=_TITLE_COLOR)

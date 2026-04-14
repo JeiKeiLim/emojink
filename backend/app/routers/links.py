@@ -90,14 +90,10 @@ def _error_envelope(code: str, message: str, status_code: int) -> JSONResponse:
     )
 
 
-async def _get_user_preferred_length(
-    db: AsyncSession, user_id: UUID
-) -> int | None:
+async def _get_user_preferred_length(db: AsyncSession, user_id: UUID) -> int | None:
     """Look up the user's ``default_emoji_length`` preference if it exists."""
     result = await db.execute(
-        select(UserProfile.default_emoji_length).where(
-            UserProfile.user_id == user_id
-        )
+        select(UserProfile.default_emoji_length).where(UserProfile.user_id == user_id)
     )
     return result.scalar_one_or_none()
 
@@ -161,9 +157,7 @@ async def _persist_link(
             if attempt == 0:
                 attempt_code = await generate_emoji_code(db)
                 continue
-            raise PersistLinkError(
-                "Could not generate a unique emoji code"
-            ) from None
+            raise PersistLinkError("Could not generate a unique emoji code") from None
         await db.refresh(link)
         break
 
@@ -440,18 +434,12 @@ async def get_public_link(
     preview, click count, reaction counts, creator row (or null when the
     owner's profile has ``is_public=false``), and ``created_at``.
     """
-    result = await db.execute(
-        select(Link).where(Link.emoji_code == emoji_code)
-    )
+    result = await db.execute(select(Link).where(Link.emoji_code == emoji_code))
     link = result.scalar_one_or_none()
     if link is None:
-        return _error_envelope(
-            "not_found", "Link not found", status.HTTP_404_NOT_FOUND
-        )
+        return _error_envelope("not_found", "Link not found", status.HTTP_404_NOT_FOUND)
     if link.expires_at is not None and link.expires_at <= datetime.utcnow():
-        return _error_envelope(
-            "not_found", "Link not found", status.HTTP_404_NOT_FOUND
-        )
+        return _error_envelope("not_found", "Link not found", status.HTTP_404_NOT_FOUND)
 
     reaction_rows = await db.execute(
         select(Reaction.emoji, func.count(Reaction.id))
@@ -509,7 +497,9 @@ async def delete_link(
     if link is None:
         raise HTTPException(status_code=404, detail="Link not found")
     if link.user_id != current_user.id:
-        raise HTTPException(status_code=403, detail="Not authorized to delete this link")
+        raise HTTPException(
+            status_code=403, detail="Not authorized to delete this link"
+        )
 
     await redis_client.delete(f"link:{link.emoji_code}")
 

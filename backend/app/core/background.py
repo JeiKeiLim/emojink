@@ -5,6 +5,7 @@ run the pure evaluator, and insert any newly-earned rows.  The spec calls
 for ``simple asyncio.sleep(3600)`` scheduling, so that's exactly what we do
 here — no Celery, no APScheduler, no extra deps.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -14,7 +15,7 @@ from typing import Optional
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from app.database import async_session, engine
+from app.database import async_session
 from app.models.user import User
 from app.services.badge_evaluator import award_badges
 
@@ -37,9 +38,7 @@ async def _run_evaluator_for_all_users(
     """
     maker = sessionmaker or async_session
     async with maker() as session:
-        user_ids = list(
-            (await session.execute(select(User.id))).scalars()
-        )
+        user_ids = list((await session.execute(select(User.id))).scalars())
 
     for user_id in user_ids:
         try:

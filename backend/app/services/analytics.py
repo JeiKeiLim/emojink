@@ -2,7 +2,6 @@
 
 import uuid
 
-from fastapi import Request
 
 from app.database import async_session
 from app.models.click_event import ClickEvent

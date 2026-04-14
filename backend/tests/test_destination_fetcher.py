@@ -6,6 +6,7 @@ laws 11 and 12. The fetcher is a pure async function with two external
 dependencies (DNS via ``socket.gethostbyname_ex`` and HTTP via
 ``httpx.AsyncClient``); both are patched here so the tests remain hermetic.
 """
+
 from __future__ import annotations
 
 import socket
@@ -91,25 +92,28 @@ def _patch_client(response: _FakeStreamResponse):
 @pytest.mark.parametrize(
     "resolved_ip",
     [
-        "127.0.0.1",        # loopback
-        "10.1.2.3",         # 10/8
-        "172.16.99.1",      # 172.16/12
-        "192.168.0.42",     # 192.168/16
+        "127.0.0.1",  # loopback
+        "10.1.2.3",  # 10/8
+        "172.16.99.1",  # 172.16/12
+        "192.168.0.42",  # 192.168/16
         "169.254.169.254",  # link-local (AWS metadata)
-        "::1",              # IPv6 loopback
-        "fe80::1",          # IPv6 link-local
-        "fc00::1",          # IPv6 ULA
+        "::1",  # IPv6 loopback
+        "fe80::1",  # IPv6 link-local
+        "fc00::1",  # IPv6 ULA
     ],
 )
 async def test_fetch_metadata_blocks_private_ips(resolved_ip: str) -> None:
     """DNS resolving to any blocked range MUST return None and MUST NOT fetch."""
     http_mock = AsyncMock(side_effect=AssertionError("HTTP must not be called"))
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("evil.example.com", [], [resolved_ip]),
-    ), patch.object(destination_fetcher.httpx, "AsyncClient", http_mock):
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("evil.example.com", [], [resolved_ip]),
+        ),
+        patch.object(destination_fetcher.httpx, "AsyncClient", http_mock),
+    ):
         result = await fetch_metadata("https://evil.example.com/path")
 
     assert result is None
@@ -120,11 +124,14 @@ async def test_fetch_metadata_blocks_any_private_ip_in_list() -> None:
     """If DNS returns a mix of public+private IPs, the request MUST be blocked."""
     http_mock = AsyncMock(side_effect=AssertionError("HTTP must not be called"))
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("rebind.example.com", [], ["93.184.216.34", "127.0.0.1"]),
-    ), patch.object(destination_fetcher.httpx, "AsyncClient", http_mock):
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("rebind.example.com", [], ["93.184.216.34", "127.0.0.1"]),
+        ),
+        patch.object(destination_fetcher.httpx, "AsyncClient", http_mock),
+    ):
         result = await fetch_metadata("https://rebind.example.com/")
 
     assert result is None
@@ -145,11 +152,14 @@ async def test_rejects_0_0_0_0_unspecified() -> None:
     """0.0.0.0 routes to localhost on Linux; MUST be rejected before any HTTP."""
     http_mock = AsyncMock(side_effect=AssertionError("HTTP must not be called"))
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("unspec.example.com", [], ["0.0.0.0"]),
-    ), patch.object(destination_fetcher.httpx, "AsyncClient", http_mock):
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("unspec.example.com", [], ["0.0.0.0"]),
+        ),
+        patch.object(destination_fetcher.httpx, "AsyncClient", http_mock),
+    ):
         result = await fetch_metadata("https://unspec.example.com/")
 
     assert result is None
@@ -160,11 +170,14 @@ async def test_rejects_multicast_224_0_0_1() -> None:
     """Multicast addresses MUST be rejected as defense-in-depth."""
     http_mock = AsyncMock(side_effect=AssertionError("HTTP must not be called"))
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("mcast.example.com", [], ["224.0.0.1"]),
-    ), patch.object(destination_fetcher.httpx, "AsyncClient", http_mock):
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("mcast.example.com", [], ["224.0.0.1"]),
+        ),
+        patch.object(destination_fetcher.httpx, "AsyncClient", http_mock),
+    ):
         result = await fetch_metadata("https://mcast.example.com/")
 
     assert result is None
@@ -205,11 +218,14 @@ async def test_dns_lookup_runs_in_executor() -> None:
 
     fake_loop = _FakeLoop(real_loop)
 
-    with patch.object(
-        destination_fetcher.asyncio,
-        "get_running_loop",
-        return_value=fake_loop,
-    ), client_patch:
+    with (
+        patch.object(
+            destination_fetcher.asyncio,
+            "get_running_loop",
+            return_value=fake_loop,
+        ),
+        client_patch,
+    ):
         result = await fetch_metadata("https://example.com/")
 
     assert result == {
@@ -248,11 +264,14 @@ async def test_fetch_metadata_parses_title_and_og_image() -> None:
     response = _FakeStreamResponse(chunks=[HTML_DOC])
     client_patch, captured = _patch_client(response)
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("example.com", [], ["93.184.216.34"]),
-    ), client_patch:
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("example.com", [], ["93.184.216.34"]),
+        ),
+        client_patch,
+    ):
         result = await fetch_metadata("https://example.com/")
 
     assert result == {
@@ -273,11 +292,14 @@ async def test_fetch_metadata_truncates_title_to_200_chars() -> None:
     response = _FakeStreamResponse(chunks=[doc])
     client_patch, _ = _patch_client(response)
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("example.com", [], ["93.184.216.34"]),
-    ), client_patch:
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("example.com", [], ["93.184.216.34"]),
+        ),
+        client_patch,
+    ):
         result = await fetch_metadata("https://example.com/")
 
     assert result is not None
@@ -290,11 +312,14 @@ async def test_fetch_metadata_missing_og_image_returns_title_only() -> None:
     response = _FakeStreamResponse(chunks=[doc])
     client_patch, _ = _patch_client(response)
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("example.com", [], ["93.184.216.34"]),
-    ), client_patch:
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("example.com", [], ["93.184.216.34"]),
+        ),
+        client_patch,
+    ):
         result = await fetch_metadata("https://example.com/")
 
     assert result == {"title": "Just a title", "og_image": None}
@@ -310,11 +335,14 @@ async def test_fetch_metadata_aborts_on_response_over_512kb() -> None:
     response = _FakeStreamResponse(chunks=[big_chunk])
     client_patch, _ = _patch_client(response)
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("slow.example.com", [], ["93.184.216.34"]),
-    ), client_patch:
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("slow.example.com", [], ["93.184.216.34"]),
+        ),
+        client_patch,
+    ):
         result = await fetch_metadata("https://slow.example.com/")
 
     assert result is None
@@ -326,11 +354,14 @@ async def test_fetch_metadata_aborts_when_chunks_cross_limit() -> None:
     response = _FakeStreamResponse(chunks=chunks)
     client_patch, _ = _patch_client(response)
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("chunky.example.com", [], ["93.184.216.34"]),
-    ), client_patch:
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("chunky.example.com", [], ["93.184.216.34"]),
+        ),
+        client_patch,
+    ):
         result = await fetch_metadata("https://chunky.example.com/")
 
     assert result is None
@@ -342,11 +373,14 @@ async def test_fetch_metadata_timeout_returns_none() -> None:
     def _raise_timeout(**kwargs: Any) -> None:
         raise httpx.ReadTimeout("too slow")
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("slow.example.com", [], ["93.184.216.34"]),
-    ), patch.object(destination_fetcher.httpx, "AsyncClient", _raise_timeout):
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("slow.example.com", [], ["93.184.216.34"]),
+        ),
+        patch.object(destination_fetcher.httpx, "AsyncClient", _raise_timeout),
+    ):
         result = await fetch_metadata("https://slow.example.com/")
 
     assert result is None
@@ -359,11 +393,14 @@ async def test_fetch_metadata_non_html_content_type_returns_none() -> None:
     )
     client_patch, _ = _patch_client(response)
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("example.com", [], ["93.184.216.34"]),
-    ), client_patch:
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("example.com", [], ["93.184.216.34"]),
+        ),
+        client_patch,
+    ):
         result = await fetch_metadata("https://example.com/file.pdf")
 
     assert result is None
@@ -373,11 +410,14 @@ async def test_fetch_metadata_http_error_status_returns_none() -> None:
     response = _FakeStreamResponse(status_code=404, chunks=[b"not found"])
     client_patch, _ = _patch_client(response)
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("example.com", [], ["93.184.216.34"]),
-    ), client_patch:
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("example.com", [], ["93.184.216.34"]),
+        ),
+        client_patch,
+    ):
         result = await fetch_metadata("https://example.com/missing")
 
     assert result is None
@@ -388,11 +428,14 @@ async def test_fetch_metadata_swallows_unexpected_exceptions() -> None:
     response = _FakeStreamResponse(raise_on_iter=RuntimeError("boom"))
     client_patch, _ = _patch_client(response)
 
-    with patch.object(
-        destination_fetcher.socket,
-        "gethostbyname_ex",
-        return_value=("example.com", [], ["93.184.216.34"]),
-    ), client_patch:
+    with (
+        patch.object(
+            destination_fetcher.socket,
+            "gethostbyname_ex",
+            return_value=("example.com", [], ["93.184.216.34"]),
+        ),
+        client_patch,
+    ):
         result = await fetch_metadata("https://example.com/")
 
     assert result is None

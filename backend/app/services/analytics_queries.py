@@ -8,16 +8,12 @@ from app.models.click_event import ClickEvent
 
 
 async def get_total_clicks(db: AsyncSession, link_id) -> int:
-    result = await db.execute(
-        select(func.count()).where(ClickEvent.link_id == link_id)
-    )
+    result = await db.execute(select(func.count()).where(ClickEvent.link_id == link_id))
     return result.scalar() or 0
 
 
 async def get_clicks_today(db: AsyncSession, link_id) -> int:
-    today_start = datetime.utcnow().replace(
-        hour=0, minute=0, second=0, microsecond=0
-    )
+    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
     result = await db.execute(
         select(func.count()).where(
             ClickEvent.link_id == link_id,

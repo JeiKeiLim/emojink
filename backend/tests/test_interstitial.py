@@ -184,9 +184,7 @@ async def test_interstitial_legacy_link_falls_back_to_hostname_title(
     """Spec §F3 / scenario S11: a v1 link with NULL destination_title
     must still render — fall back to the URL hostname."""
     user = await _register(client)
-    link = await _create_link(
-        client, user["auth"], "https://legacy.example.org/path"
-    )
+    link = await _create_link(client, user["auth"], "https://legacy.example.org/path")
     emoji = link["emoji_code"]
     link_id = link["id"]
     await _clear_interstitial_cache(emoji)
@@ -302,8 +300,12 @@ async def test_interstitial_shows_per_emoji_reaction_counts(
     love_match = re.search(r'data-emoji="😍">😍 <span class="count">(\d+)</span>', body)
     assert fire_match is not None, "fire button count span not found"
     assert love_match is not None, "love button count span not found"
-    assert int(fire_match.group(1)) >= 1, f"fire count should be >= 1, got {fire_match.group(1)}"
-    assert int(love_match.group(1)) >= 1, f"love count should be >= 1, got {love_match.group(1)}"
+    assert int(fire_match.group(1)) >= 1, (
+        f"fire count should be >= 1, got {fire_match.group(1)}"
+    )
+    assert int(love_match.group(1)) >= 1, (
+        f"love count should be >= 1, got {love_match.group(1)}"
+    )
 
     # Untouched emojis must still render a zero (proving per-emoji lookup works).
     mindblown_match = re.search(

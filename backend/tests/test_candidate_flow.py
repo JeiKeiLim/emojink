@@ -1,4 +1,5 @@
 """Behavioral tests for candidate/reroll/confirm flow (spec §F12)."""
+
 from __future__ import annotations
 
 import uuid

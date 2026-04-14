@@ -15,6 +15,7 @@ Two thin wrappers sit on top of the pure evaluator:
   the public ``GET /api/users/{user_id}/badges`` endpoint — locked entries
   include the current progress (e.g. ``67/100``).
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -82,12 +83,9 @@ async def _load_stats(user_id: UUID, db: AsyncSession) -> UserStats:
                 func.count(Link.id),
                 func.coalesce(func.sum(Link.click_count), 0),
                 func.coalesce(func.max(Link.click_count), 0),
+                func.coalesce(func.bool_or(Link.created_with_max_reroll), False),
                 func.coalesce(
-                    func.bool_or(Link.created_with_max_reroll), False
-                ),
-                func.coalesce(
-                    select(func.max(per_link_reactions.c.rcount))
-                    .scalar_subquery(),
+                    select(func.max(per_link_reactions.c.rcount)).scalar_subquery(),
                     0,
                 ),
             ).where(Link.user_id == user_id)
@@ -105,14 +103,10 @@ async def _load_stats(user_id: UUID, db: AsyncSession) -> UserStats:
 
 
 async def _load_badges(db: AsyncSession) -> list[Badge]:
-    return list(
-        (await db.execute(select(Badge).order_by(Badge.threshold))).scalars()
-    )
+    return list((await db.execute(select(Badge).order_by(Badge.threshold))).scalars())
 
 
-async def _load_earned_at_map(
-    user_id: UUID, db: AsyncSession
-) -> dict[UUID, datetime]:
+async def _load_earned_at_map(user_id: UUID, db: AsyncSession) -> dict[UUID, datetime]:
     """Return ``{badge_id: earned_at}`` for every already-awarded badge."""
     rows = (
         await db.execute(
@@ -149,9 +143,7 @@ async def evaluate_badges(
     if all_badges is None:
         all_badges = await _load_badges(db_session)
     return {
-        b.slug
-        for b in all_badges
-        if stats.value_for(b.criteria_type) >= b.threshold
+        b.slug for b in all_badges if stats.value_for(b.criteria_type) >= b.threshold
     }
 
 
@@ -178,9 +170,7 @@ async def award_badges(
     """
     if all_badges is None:
         all_badges = await _load_badges(db)
-    qualified = await evaluate_badges(
-        user_id, db, stats=stats, all_badges=all_badges
-    )
+    qualified = await evaluate_badges(user_id, db, stats=stats, all_badges=all_badges)
     if not qualified:
         return set()
 
@@ -202,16 +192,11 @@ async def award_badges(
         return set()
 
     stmt = pg_insert(UserBadge).values(
-        [
-            {"user_id": user_id, "badge_id": slug_to_id[slug]}
-            for slug in new_slugs
-        ]
+        [{"user_id": user_id, "badge_id": slug_to_id[slug]} for slug in new_slugs]
     )
     # Guard against races: if another request inserted the same row between
     # the SELECT and the INSERT, swallow the conflict rather than 500'ing.
-    stmt = stmt.on_conflict_do_nothing(
-        index_elements=["user_id", "badge_id"]
-    )
+    stmt = stmt.on_conflict_do_nothing(index_elements=["user_id", "badge_id"])
     await db.execute(stmt)
     await db.commit()
     return new_slugs
@@ -222,9 +207,7 @@ async def award_badges(
 # --------------------------------------------------------------------------- #
 
 
-async def persist_new_badges_in_background(
-    user_id: UUID, sessionmaker: Any
-) -> None:
+async def persist_new_badges_in_background(user_id: UUID, sessionmaker: Any) -> None:
     """Run ``award_badges`` on a fresh session for ``user_id``.
 
     Intended to be scheduled via FastAPI ``BackgroundTasks`` so the GET

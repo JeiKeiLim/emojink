@@ -1,7 +1,6 @@
 """Redis-based sliding window rate limiting for FastAPI."""
 
 import time
-from uuid import UUID
 
 import redis.asyncio as redis
 from fastapi import Depends, HTTPException, Request, status

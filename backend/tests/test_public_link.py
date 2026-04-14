@@ -86,7 +86,9 @@ async def _register(client: AsyncClient) -> dict[str, Any]:
     }
 
 
-async def _create_link(client: AsyncClient, auth_header: dict[str, str]) -> dict[str, Any]:
+async def _create_link(
+    client: AsyncClient, auth_header: dict[str, str]
+) -> dict[str, Any]:
     resp = await client.post(
         "/api/links",
         headers=auth_header,
@@ -138,6 +140,7 @@ async def test_public_endpoint_counts_reactions(client: AsyncClient) -> None:
     # by prior modules sharing the same ASGI ip.
     from app.core.ip_hash import hash_ip
     from app.redis_client import get_redis
+
     async for r in get_redis():
         for candidate in ("testclient", "127.0.0.1", "unknown"):
             await r.delete(f"ratelimit:reaction:{hash_ip(candidate)}")

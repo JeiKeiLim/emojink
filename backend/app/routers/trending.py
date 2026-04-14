@@ -42,9 +42,7 @@ async def get_trending(
 
     stmt = (
         select(Link)
-        .where(
-            (Link.expires_at.is_(None)) | (Link.expires_at > datetime.utcnow())
-        )
+        .where((Link.expires_at.is_(None)) | (Link.expires_at > datetime.utcnow()))
         .order_by(Link.click_count.desc())
         .limit(20)
     )

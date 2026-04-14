@@ -4,6 +4,7 @@ Seeded in migration ``20260410_01_social_iteration`` with the 10 canonical
 badges. ``criteria_type`` drives the evaluator dispatch in
 ``app.services.badge_evaluator``.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -18,9 +19,7 @@ from app.models.base import Base
 
 class Badge(Base):
     __tablename__ = "badges"
-    __table_args__ = (
-        UniqueConstraint("slug", name="uq_badges_slug"),
-    )
+    __table_args__ = (UniqueConstraint("slug", name="uq_badges_slug"),)
 
     id: Mapped[uuid.UUID] = mapped_column(
         UUID(as_uuid=True), primary_key=True, default=uuid.uuid4

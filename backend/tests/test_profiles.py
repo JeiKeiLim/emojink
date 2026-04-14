@@ -13,6 +13,7 @@ request parsing, dependency injection, DB writes, and Redis rate limiting
 all run end-to-end. Each test uses a unique email and a unique username
 seed so runs don't clash with data from previous runs.
 """
+
 from __future__ import annotations
 
 import uuid
@@ -547,9 +548,7 @@ async def test_get_me_is_idempotent_in_steady_state(
     # Steady-state: five more reads with no badge-qualifying activity.
     # All must return the same profile snapshot, proving no write happened.
     for _ in range(5):
-        follow = await client.get(
-            "/api/profiles/me", headers=user["auth_header"]
-        )
+        follow = await client.get("/api/profiles/me", headers=user["auth_header"])
         assert follow.status_code == 200
         body = follow.json()["data"]
         assert body.get("updated_at") == seen_after_warm

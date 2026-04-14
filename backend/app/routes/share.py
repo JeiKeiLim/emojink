@@ -54,7 +54,9 @@ async def _load_cached_png(redis_client: redis.Redis, cache_key: str) -> bytes |
         return None
 
 
-async def _store_cached_png(redis_client: redis.Redis, cache_key: str, png: bytes) -> None:
+async def _store_cached_png(
+    redis_client: redis.Redis, cache_key: str, png: bytes
+) -> None:
     encoded = base64.b64encode(png).decode("ascii")
     await redis_client.set(cache_key, encoded, ex=CARD_CACHE_TTL_SECONDS)
 
@@ -82,9 +84,7 @@ async def get_share_card(
         return _not_found()
 
     profile = (
-        await db.execute(
-            select(UserProfile).where(UserProfile.user_id == link.user_id)
-        )
+        await db.execute(select(UserProfile).where(UserProfile.user_id == link.user_id))
     ).scalar_one_or_none()
 
     reactions_count = int(

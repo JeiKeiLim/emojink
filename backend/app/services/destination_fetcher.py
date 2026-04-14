@@ -11,6 +11,7 @@ Implements harness iron laws 11 and 12:
 Every failure mode collapses to ``None`` so the caller (a background task)
 never raises into the request path.
 """
+
 from __future__ import annotations
 
 import asyncio

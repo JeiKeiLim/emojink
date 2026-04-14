@@ -40,7 +40,9 @@ router = APIRouter(tags=["redirect"])
 INTERSTITIAL_CACHE_TTL_SECONDS = 60
 
 
-def _extract_request_info(request: Request) -> tuple[str | None, str | None, str | None]:
+def _extract_request_info(
+    request: Request,
+) -> tuple[str | None, str | None, str | None]:
     """Extract IP, user-agent, referrer from request before it goes out of scope."""
     return (
         request.client.host if request.client else None,
@@ -159,36 +161,48 @@ async def redirect_to_url(
             await redis_client.delete(interstitial_key)
             return JSONResponse(status_code=404, content={"detail": "Link not found"})
 
-        if link.expires_at and link.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+        if link.expires_at and link.expires_at.replace(
+            tzinfo=timezone.utc
+        ) < datetime.now(timezone.utc):
             await redis_client.delete(interstitial_key)
             return JSONResponse(status_code=410, content={"detail": "Link expired"})
 
         await db.execute(
-            update(Link).where(Link.id == link.id).values(click_count=Link.click_count + 1)
+            update(Link)
+            .where(Link.id == link.id)
+            .values(click_count=Link.click_count + 1)
         )
         await db.commit()
 
-        background_tasks.add_task(log_click_event, link.id, ip_address, user_agent, referrer)
+        background_tasks.add_task(
+            log_click_event, link.id, ip_address, user_agent, referrer
+        )
         return HTMLResponse(content=cached_html, status_code=200)
 
     link = await _load_link(db, redis_client, emoji_code)
     if link is None:
         return JSONResponse(status_code=404, content={"detail": "Link not found"})
 
-    if link.expires_at and link.expires_at.replace(tzinfo=timezone.utc) < datetime.now(timezone.utc):
+    if link.expires_at and link.expires_at.replace(tzinfo=timezone.utc) < datetime.now(
+        timezone.utc
+    ):
         return JSONResponse(status_code=410, content={"detail": "Link expired"})
 
     html = await _render_interstitial(request, link, db)
 
     await redis_client.set(interstitial_key, html, ex=INTERSTITIAL_CACHE_TTL_SECONDS)
     # Preserve the v1 URL cache for any legacy consumer that still reads it.
-    await redis_client.set(f"link:{emoji_code}", link.original_url, ex=INTERSTITIAL_CACHE_TTL_SECONDS)
+    await redis_client.set(
+        f"link:{emoji_code}", link.original_url, ex=INTERSTITIAL_CACHE_TTL_SECONDS
+    )
 
     await db.execute(
         update(Link).where(Link.id == link.id).values(click_count=Link.click_count + 1)
     )
     await db.commit()
 
-    background_tasks.add_task(log_click_event, link.id, ip_address, user_agent, referrer)
+    background_tasks.add_task(
+        log_click_event, link.id, ip_address, user_agent, referrer
+    )
 
     return HTMLResponse(content=html, status_code=200)
