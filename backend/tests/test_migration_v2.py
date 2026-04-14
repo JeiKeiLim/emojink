@@ -39,7 +39,19 @@ EXPECTED_BADGE_SLUGS = {
 
 EXPECTED_V2_TABLES = {"user_profile", "reactions", "badges", "user_badges"}
 
-EXPECTED_LINKS_COLUMNS = {"destination_title", "destination_og_image"}
+EXPECTED_LINKS_COLUMNS = {
+    "destination_title",
+    "destination_og_image",
+    # Added by migration 20260410_02 — flagged when the creator exhausted
+    # all rerolls on the candidate that produced this link.
+    "created_with_max_reroll",
+}
+
+EXPECTED_USER_PROFILE_COLUMNS = {
+    # Added by migration 20260410_02 — tracks when the user last saw their
+    # badge list so the UI can surface newly-earned badges.
+    "badges_last_seen_at",
+}
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 
@@ -174,6 +186,12 @@ def test_upgrade_adds_links_columns(migrated_db):
     columns = asyncio.run(_fetch_column_names(migrated_db["plain_url"], "links"))
     missing = EXPECTED_LINKS_COLUMNS - columns
     assert not missing, f"Missing new links columns: {missing}"
+
+
+def test_upgrade_adds_user_profile_columns(migrated_db):
+    columns = asyncio.run(_fetch_column_names(migrated_db["plain_url"], "user_profile"))
+    missing = EXPECTED_USER_PROFILE_COLUMNS - columns
+    assert not missing, f"Missing new user_profile columns: {missing}"
 
 
 def test_upgrade_seeds_ten_badges(migrated_db):
