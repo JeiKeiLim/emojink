@@ -33,3 +33,13 @@ Thumbs.db
 # Tenet runtime state (SQLite WAL files are transient)
 .tenet/.state/tenet.db-shm
 .tenet/.state/tenet.db-wal
+
+# Playwright runtime artifacts
+test-results/
+frontend/test-results/
+.playwright-mcp/
+playwright-report/
+
+# Worker / eval debug screenshots dropped at repo root
+/repair-*.png
+/wiring*.png
