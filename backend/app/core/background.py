@@ -66,8 +66,7 @@ def start_badge_evaluator_loop() -> None:
     global _badge_loop_task
     if _badge_loop_task is not None and not _badge_loop_task.done():
         return
-    loop = asyncio.get_event_loop()
-    _badge_loop_task = loop.create_task(_badge_loop())
+    _badge_loop_task = asyncio.create_task(_badge_loop())
 
 
 async def shutdown_badge_evaluator_loop() -> None:
