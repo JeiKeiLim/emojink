@@ -1,6 +1,6 @@
 # Job Queue
 
-Updated: 2026-04-09T14:22:00.920Z
+Updated: 2026-04-14T22:57:02.615Z
 
 - [!] de6e7028 — 198ms !! Not inside a trusted directory and --skip-git-repo-check was not specified.
 
@@ -85,3 +85,88 @@ Updated: 2026-04-09T14:22:00.920Z
 - [x] test_critic for Link Creation Page + Confetti — 1m 33s
 - [x] fix-e2e-3-root-causes (e2e-3-fix) — 5m 47s
 - [x] fix-e2e-3-remaining-2-bugs (e2e-3-fix-2) — 2m 20s
+- [x] eval-mnsdy9lm — 15s
+- [x] alembic-migration-v2 (job-1) — 2m 3s
+- [x] profile-api (job-2) — 2m 48s
+- [x] reactions-api (job-3) — 5m 54s
+- [x] badge-system (job-4) — 3m 1s
+- [ ] candidate-reroll-flow (job-5)
+- [ ] destination-metadata-fetcher (job-6)
+- [ ] interstitial-html-route (job-7)
+- [ ] share-card-png-renderer (job-8)
+- [ ] backend-e2e-checkpoint (e2e-1)
+- [ ] copy-button-fix (job-9)
+- [ ] public-link-page-and-trending-clickable (job-10)
+- [ ] reroll-ui-creation-flow (job-11)
+- [ ] profile-settings-and-public-profile (job-12)
+- [ ] share-card-modal-downloads (job-13)
+- [ ] badge-grid-and-celebration (job-14)
+- [ ] nginx-routing (job-15)
+- [ ] full-e2e-final (e2e-2)
+- [x] code_critic for alembic-migration-v2 — 2m 13s
+- [x] test_critic for alembic-migration-v2 — 1m 8s
+- [x] playwright_eval for alembic-migration-v2 — 4m 3s
+- [x] code_critic for alembic-migration-v2 — 1m 4s
+- [x] test_critic for alembic-migration-v2 — 1m 37s
+- [x] playwright_eval for alembic-migration-v2 — 2m 16s
+- [x] code_critic for profile-api — 6m 34s
+- [x] test_critic for profile-api — 1m 5s
+- [x] playwright_eval for profile-api — 2m 51s
+- [x] code_critic for profile-api — 2m 19s
+- [x] test_critic for profile-api — 42s
+- [x] playwright_eval for profile-api — 2m 31s
+- [x] code_critic for reactions-api — 4m 43s
+- [x] test_critic for reactions-api — 1m 14s
+- [x] playwright_eval for reactions-api — 2m 20s
+- [x] code_critic for badge-system — 2m 30s
+- [x] test_critic for badge-system — 1m 8s
+- [x] playwright_eval for badge-system — 2m 11s
+- [!] code_critic for badge-system — 6m 13s !! stall detected
+- [!] test_critic for badge-system — 6m 13s !! stall detected
+- [!] playwright_eval for badge-system — 6m 13s !! stall detected
+- [x] commit-wip-blockers-and-verify-backend (repair-1)
+- [x] f13-frontend-top-reaction-on-trending (repair-2) — 1m 58s
+- [x] avatar-emoji-default-validator-alignment (repair-3) — 3m 5s
+- [x] playwright-test-drift-v1-and-v2 (repair-4) — 14m 58s
+- [x] code_critic for commit-wip-blockers-and-verify-backend — 5m 24s
+- [x] test_critic for commit-wip-blockers-and-verify-backend — 1m 44s
+- [x] playwright_eval for commit-wip-blockers-and-verify-backend — 7m 54s
+- [x] repair-1-test-fix — 6m 4s
+- [x] code_critic for f13-frontend-top-reaction-on-trending — 2m 13s
+- [x] test_critic for f13-frontend-top-reaction-on-trending — 48s
+- [x] playwright_eval for f13-frontend-top-reaction-on-trending — 9m 31s
+- [x] code_critic for avatar-emoji-default-validator-alignment — 1m 58s
+- [x] test_critic for avatar-emoji-default-validator-alignment — 31s
+- [x] playwright_eval for avatar-emoji-default-validator-alignment — 5m 55s
+- [x] code_critic for playwright-test-drift-v1-and-v2 — 2m 45s
+- [x] test_critic for playwright-test-drift-v1-and-v2 — 50s
+- [x] playwright_eval for playwright-test-drift-v1-and-v2 — 5m 24s
+- [x] navbar-settings-and-profile-links (wiring-1) — 5m 33s
+- [x] badge-unlock-toast-trigger-wiring (wiring-2) — 7m 11s
+- [x] golden-path-playwright-regression (wiring-3) — 4m 37s
+- [x] code_critic for navbar-settings-and-profile-links — 2m 24s
+- [x] test_critic for navbar-settings-and-profile-links — 49s
+- [x] playwright_eval for navbar-settings-and-profile-links — 11m 23s
+- [x] code_critic for badge-unlock-toast-trigger-wiring — 4m 33s
+- [x] test_critic for badge-unlock-toast-trigger-wiring — 57s
+- [x] playwright_eval for badge-unlock-toast-trigger-wiring — 15m 39s
+- [x] code_critic for badge-unlock-toast-trigger-wiring — 3m 4s
+- [x] test_critic for badge-unlock-toast-trigger-wiring — 2m 4s
+- [x] playwright_eval for badge-unlock-toast-trigger-wiring — 2m 49s
+- [x] wiring-2-test-strengthen — 10m 16s
+- [x] code_critic for golden-path-playwright-regression — 3m 9s
+- [x] test_critic for golden-path-playwright-regression — 2m 1s
+- [x] playwright_eval for golden-path-playwright-regression — 1m 36s
+- [x] navbar-profile-cache-refresh (wiring-4a) — 4m 22s
+- [x] app-home-routing-for-authed (wiring-4b) — 2m 56s
+- [x] public-link-page-creator-link (wiring-4c) — 1m 28s
+- [x] code_critic for navbar-profile-cache-refresh — 2m 24s
+- [x] test_critic for navbar-profile-cache-refresh — 1m 4s
+- [x] playwright_eval for navbar-profile-cache-refresh — 1m 40s
+- [x] code_critic for app-home-routing-for-authed — 2m 9s
+- [x] test_critic for app-home-routing-for-authed — 56s
+- [!] playwright_eval for app-home-routing-for-authed — 30m 0s !! claude invocation timed out after 1800000ms
+- [x] code_critic for public-link-page-creator-link — 47s
+- [x] test_critic for public-link-page-creator-link — 1m 1s
+- [x] playwright_eval for public-link-page-creator-link — 1m 12s
+- [x] wiring-4a-test-fix — 1m 20s
