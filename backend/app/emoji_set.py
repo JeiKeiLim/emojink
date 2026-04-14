@@ -238,4 +238,6 @@ EMOJI_SET: list[str] = [
     "🏍",
     "⛽",
     "🚦",
+    # Default avatar (server_default for user_profile.avatar_emoji)
+    "🎉",
 ]

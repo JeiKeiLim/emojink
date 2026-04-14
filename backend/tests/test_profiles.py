@@ -530,6 +530,49 @@ async def test_patch_clears_display_name_and_bio_with_null(
     assert data["bio"] is None
 
 
+async def test_fresh_user_can_patch_without_avatar_emoji(
+    client: AsyncClient,
+) -> None:
+    """Default avatar '🎉' must not poison subsequent PATCH calls.
+
+    Regression: a brand-new user's profile is created with avatar_emoji='🎉'
+    by the v2 social-iteration migration. The PATCH validator was rejecting
+    that value as outside the curated set, so the user's first save (e.g.
+    just changing display_name) returned 422 even though they never touched
+    avatar_emoji. The default must round-trip through the validator.
+    """
+    user = await _register_fresh_user(client)
+
+    me = await client.get("/api/profiles/me", headers=user["auth_header"])
+    assert me.status_code == 200, me.text
+    assert me.json()["data"]["avatar_emoji"] == "🎉"
+
+    resp = await client.patch(
+        "/api/profiles/me",
+        headers=user["auth_header"],
+        json={"display_name": "Alice"},
+    )
+    assert resp.status_code == 200, resp.text
+    data = resp.json()["data"]
+    assert data["display_name"] == "Alice"
+    assert data["avatar_emoji"] == "🎉"
+
+
+async def test_patch_accepts_default_avatar_emoji_explicitly(
+    client: AsyncClient,
+) -> None:
+    """Sending the default avatar '🎉' explicitly must also be accepted."""
+    user = await _register_fresh_user(client)
+
+    resp = await client.patch(
+        "/api/profiles/me",
+        headers=user["auth_header"],
+        json={"avatar_emoji": "🎉"},
+    )
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["data"]["avatar_emoji"] == "🎉"
+
+
 async def test_get_me_is_idempotent_in_steady_state(
     client: AsyncClient,
 ) -> None:
