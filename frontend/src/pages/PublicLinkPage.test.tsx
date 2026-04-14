@@ -66,6 +66,71 @@ describe('PublicLinkPage', () => {
     expect(screen.getByTestId('reaction-🔥')).toHaveTextContent('42')
   })
 
+  it('renders creator-username as a Link to /@username when username exists', async () => {
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: {
+        data: {
+          emoji_code: '🐙🎨',
+          original_url: 'https://example.com',
+          destination_title: 'Example',
+          destination_og_image: null,
+          click_count: 10,
+          reactions: {},
+          creator: {
+            username: 'alice',
+            display_name: 'Alice',
+            avatar_emoji: '🐱',
+          },
+          created_at: new Date().toISOString(),
+        },
+        error: null,
+      },
+    } as never)
+
+    renderAt('/p/%F0%9F%90%99%F0%9F%8E%A8')
+
+    await waitFor(() =>
+      expect(screen.getByTestId('creator-username')).toBeInTheDocument(),
+    )
+
+    const el = screen.getByTestId('creator-username')
+    expect(el.tagName).toBe('A')
+    expect(el).toHaveAttribute('href', '/@alice')
+    expect(el).toHaveTextContent('@alice')
+  })
+
+  it('renders creator-username as a span when username is null', async () => {
+    vi.spyOn(api, 'get').mockResolvedValueOnce({
+      data: {
+        data: {
+          emoji_code: '🐙🎨',
+          original_url: 'https://example.com',
+          destination_title: 'Example',
+          destination_og_image: null,
+          click_count: 10,
+          reactions: {},
+          creator: {
+            username: null,
+            display_name: null,
+            avatar_emoji: '🕶️',
+          },
+          created_at: new Date().toISOString(),
+        },
+        error: null,
+      },
+    } as never)
+
+    renderAt('/p/%F0%9F%90%99%F0%9F%8E%A8')
+
+    await waitFor(() =>
+      expect(screen.getByTestId('creator-username')).toBeInTheDocument(),
+    )
+
+    const el = screen.getByTestId('creator-username')
+    expect(el.tagName).toBe('SPAN')
+    expect(el).toHaveTextContent('@anonymous')
+  })
+
   it('shows a friendly error when the link is not found', async () => {
     vi.spyOn(api, 'get').mockResolvedValueOnce({
       data: { data: null, error: { code: 'not_found', message: 'Link not found' } },

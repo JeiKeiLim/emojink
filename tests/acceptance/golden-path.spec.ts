@@ -197,7 +197,6 @@ test.describe.serial('acceptance-golden-path', () => {
     // ================================================================
     // Step 9: Click creator username → /@<username> → BadgeGrid.
     // ================================================================
-    test.fail(true, 'wiring-defect: PublicLinkPage creator-username is a <div>, not a <Link to={/@username}>. Click does not navigate. See frontend/src/pages/PublicLinkPage.tsx creator row.');
     const creator = page.getByTestId('creator-username');
     await expect(creator).toBeVisible({ timeout: TIMEOUT });
     const creatorText = (await creator.innerText()).trim();

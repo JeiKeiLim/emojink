@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { api } from '../contexts/AuthContext'
 import CopyButton from '../components/CopyButton'
 import ReactionsStrip, {
@@ -257,13 +257,24 @@ export default function PublicLinkPage() {
         <div>
           {link.creator ? (
             <>
-              <div
-                className="who"
-                style={{ fontWeight: 700, color: '#e85d75' }}
-                data-testid="creator-username"
-              >
-                @{link.creator.username ?? 'anonymous'}
-              </div>
+              {link.creator.username ? (
+                <Link
+                  to={`/@${link.creator.username}`}
+                  className="who"
+                  style={{ fontWeight: 700, color: '#e85d75', textDecoration: 'none' }}
+                  data-testid="creator-username"
+                >
+                  @{link.creator.username}
+                </Link>
+              ) : (
+                <span
+                  className="who"
+                  style={{ fontWeight: 700, color: '#e85d75' }}
+                  data-testid="creator-username"
+                >
+                  @anonymous
+                </span>
+              )}
               <div
                 className="when"
                 style={{ fontSize: 12, color: '#8b8698' }}
