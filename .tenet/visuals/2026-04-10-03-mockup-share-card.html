@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Emojink v2 — Share Card + Public Link Mockups</title>
+<style>
+  :root {
+    --coral: #e85d75; --orange: #f4a259; --purple: #7c6eb0; --teal: #4ecdc4;
+    --yellow: #ffe66d; --red: #ff6b6b; --bg: #fef7f0; --card: #fff;
+    --text: #2d2b3d; --muted: #8b8698;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 32px; }
+  h1 { color: var(--coral); text-align: center; }
+  h2 { color: var(--purple); }
+  .wrap { max-width: 1200px; margin: 0 auto; }
+  .section { background: white; border-radius: 24px; padding: 32px; margin-bottom: 32px; box-shadow: 0 12px 40px rgba(124,110,176,0.1); }
+
+  /* Share card — the actual image that gets generated */
+  .share-card-row { display: flex; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+  .share-card { width: 480px; aspect-ratio: 1.91 / 1; border-radius: 24px; padding: 32px; color: white; position: relative; overflow: hidden; background: linear-gradient(135deg, #e85d75 0%, #f4a259 50%, #7c6eb0 100%); box-shadow: 0 20px 60px rgba(232,93,117,0.4); }
+  .share-card .big-emoji { font-size: 92px; line-height: 1; position: absolute; top: 20px; left: 28px; text-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+  .share-card .brand { position: absolute; top: 24px; right: 28px; font-weight: 900; font-size: 18px; opacity: 0.9; }
+  .share-card .dest-title { position: absolute; bottom: 90px; left: 28px; right: 180px; font-weight: 700; font-size: 22px; line-height: 1.2; text-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+  .share-card .dest-host { position: absolute; bottom: 60px; left: 28px; font-size: 13px; opacity: 0.9; }
+  .share-card .stats { position: absolute; bottom: 24px; left: 28px; right: 180px; font-size: 13px; opacity: 0.9; }
+  .share-card .qr-box { position: absolute; bottom: 24px; right: 24px; width: 110px; height: 110px; background: white; border-radius: 12px; padding: 8px; }
+  .share-card .qr-box .qr-grid { width: 100%; height: 100%; background-image: radial-gradient(#000 20%, transparent 25%), radial-gradient(#000 20%, transparent 25%); background-size: 10px 10px; background-position: 0 0, 5px 5px; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+
+  .share-actions { flex: 1; min-width: 280px; }
+  .share-actions h3 { margin-top: 0; color: var(--purple); }
+  .action-btn { display: flex; align-items: center; gap: 12px; background: white; border: 2px solid #f0eae0; border-radius: 14px; padding: 14px 18px; margin-bottom: 10px; cursor: pointer; width: 100%; font-size: 14px; font-weight: 700; color: var(--text); transition: all 0.15s; }
+  .action-btn:hover { border-color: var(--teal); transform: translateX(2px); }
+  .action-btn .icon { font-size: 24px; }
+  .action-btn .sub { display: block; font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 2px; }
+  .action-btn.primary { background: linear-gradient(135deg, var(--coral), var(--orange)); color: white; border: none; }
+  .action-btn.primary .sub { color: rgba(255,255,255,0.8); }
+
+  /* Public link page */
+  .public-page { max-width: 640px; margin: 0 auto; background: white; border-radius: 24px; padding: 32px; border: 2px solid #f0eae0; }
+  .public-page .url-display { text-align: center; font-size: 72px; line-height: 1; animation: bounce 1.6s ease-in-out infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .public-page .short-url { text-align: center; font-family: monospace; font-size: 15px; color: var(--purple); background: #f4f5f8; padding: 10px 16px; border-radius: 12px; margin: 16px auto; display: inline-block; }
+  .public-page .copy-inline { background: var(--teal); color: white; border: none; border-radius: 8px; padding: 4px 10px; margin-left: 8px; font-size: 12px; cursor: pointer; }
+  .dest-preview { background: #fef7f0; border-radius: 16px; padding: 20px; margin: 20px 0; border-left: 4px solid var(--coral); }
+  .dest-preview .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .dest-preview .title { font-weight: 700; font-size: 18px; margin: 6px 0; }
+  .dest-preview .host { font-size: 13px; color: var(--muted); }
+  .creator-row { display: flex; align-items: center; gap: 12px; padding: 16px; background: #fef7f0; border-radius: 14px; margin: 16px 0; }
+  .creator-row .av { font-size: 36px; width: 52px; height: 52px; line-height: 52px; background: white; border-radius: 50%; text-align: center; }
+  .creator-row .who { font-weight: 700; color: var(--coral); }
+  .creator-row .when { font-size: 12px; color: var(--muted); }
+  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0; }
+  .stat-box { text-align: center; background: #fef7f0; border-radius: 14px; padding: 14px 8px; }
+  .stat-box strong { display: block; font-size: 22px; color: var(--coral); }
+  .stat-box span { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+  .reactions-strip { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 16px 0; padding: 14px; background: #fef7f0; border-radius: 14px; }
+  .reactions-strip button { background: white; border: 2px solid transparent; border-radius: 16px; padding: 8px 14px; cursor: pointer; font-size: 18px; display: inline-flex; align-items: center; gap: 6px; }
+  .reactions-strip button.hot { border-color: var(--coral); background: #fff0f3; }
+  .reactions-strip .count { font-size: 12px; color: var(--muted); font-weight: 700; }
+  .visit-btn { display: block; width: 100%; padding: 18px; background: linear-gradient(135deg, var(--coral), var(--orange)); color: white; text-align: center; border-radius: 16px; font-weight: 900; font-size: 16px; text-decoration: none; box-shadow: 0 8px 24px rgba(232,93,117,0.3); margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<h1>🎴 Share Card + Public Link Page</h1>
+
+<div class="wrap">
+
+  <div class="section">
+    <h2>Share Card (downloadable + OG image)</h2>
+    <p style="color: var(--muted);">Shown in Slack/Discord/X previews. Downloadable as static PNG (server-rendered) or animated webm/gif (client-rendered).</p>
+    <div class="share-card-row">
+      <div class="share-card">
+        <div class="big-emoji">🐙🎨</div>
+        <div class="brand">Emojink</div>
+        <div class="dest-title">Octopus Neural Networks — Deep Dive</div>
+        <div class="dest-host">arxiv.org</div>
+        <div class="stats">🔥 2,340 clicks · 42 reactions · @pizzafan</div>
+        <div class="qr-box"><div class="qr-grid">🐙🎨</div></div>
+      </div>
+      <div class="share-actions">
+        <h3>Share options</h3>
+        <button class="action-btn primary">
+          <span class="icon">📋</span>
+          <div>Copy link<span class="sub">localhost:8080/🐙🎨</span></div>
+        </button>
+        <button class="action-btn">
+          <span class="icon">🖼️</span>
+          <div>Download PNG<span class="sub">Static share card</span></div>
+        </button>
+        <button class="action-btn">
+          <span class="icon">🎬</span>
+          <div>Download animated<span class="sub">webm / gif with confetti</span></div>
+        </button>
+        <button class="action-btn">
+          <span class="icon">🔗</span>
+          <div>Native share<span class="sub">iOS/Android share sheet</span></div>
+        </button>
+        <div style="font-size: 11px; color: var(--muted); padding: 10px 14px; background: #fef7f0; border-radius: 10px; margin-top: 4px;">💡 Re-roll is only available during creation — once you leave the creation screen, the emoji is locked forever.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>Public Link Page (at /p/{emoji})</h2>
+    <p style="color: var(--muted);">Shareable page showing the full link detail. This is what users share — the interstitial handles bot previews.</p>
+    <div class="public-page">
+      <div class="url-display">🐙🎨</div>
+      <div style="text-align: center;">
+        <div class="short-url">localhost:8080/🐙🎨<button class="copy-inline">copy</button></div>
+      </div>
+      <div class="dest-preview">
+        <div class="label">Destination</div>
+        <div class="title">Octopus Neural Networks — Deep Dive</div>
+        <div class="host">arxiv.org/abs/2404.01234</div>
+      </div>
+      <div class="creator-row">
+        <div class="av">🍕</div>
+        <div>
+          <div class="who">@pizzafan</div>
+          <div class="when">shared 3 days ago</div>
+        </div>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-box"><strong>2.3k</strong><span>Clicks</span></div>
+        <div class="stat-box"><strong>42</strong><span>Reactions</span></div>
+        <div class="stat-box"><strong>#3</strong><span>Trending</span></div>
+        <div class="stat-box"><strong>7d</strong><span>Live</span></div>
+      </div>
+      <div class="reactions-strip">
+        <button class="hot">🔥 <span class="count">42</span></button>
+        <button>😍 <span class="count">28</span></button>
+        <button>🤯 <span class="count">15</span></button>
+        <button>💯 <span class="count">10</span></button>
+        <button>🎯 <span class="count">6</span></button>
+      </div>
+      <a class="visit-btn" href="#">Visit Link →</a>
+    </div>
+  </div>
+
+</div>
+
+</body>
+</html>

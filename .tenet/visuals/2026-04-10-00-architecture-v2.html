@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Emojink v2 — Architecture Delta</title>
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #fef7f0; color: #2d2b3d; padding: 32px; }
+  h1 { color: #e85d75; }
+  h2 { color: #7c6eb0; margin-top: 32px; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; margin: 16px 0; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .sw { width: 14px; height: 14px; border-radius: 3px; }
+  .new { background: #ffe66d; border: 2px dashed #e85d75; }
+  .mod { background: #4ecdc4; }
+  .keep { background: #ffffff; border: 1px solid #8b8698; }
+  svg { background: #ffffff; border-radius: 24px; box-shadow: 0 8px 24px rgba(124,110,176,0.1); display: block; margin: 16px 0; }
+  table { border-collapse: collapse; width: 100%; background: white; border-radius: 16px; overflow: hidden; margin: 16px 0; }
+  th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid #f0eae0; font-size: 13px; }
+  th { background: #fef7f0; color: #7c6eb0; }
+  tr:last-child td { border-bottom: none; }
+  .tag-new { background: #ffe66d; color: #2d2b3d; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .tag-mod { background: #4ecdc4; color: white; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<h1>🏗️ Emojink v2 — Architecture Delta</h1>
+<p>This diagram shows what iteration 2 <em>adds</em> on top of the existing Emojink stack. Yellow-dashed boxes = new. Teal boxes = modified.</p>
+
+<div class="legend">
+  <span><div class="sw new"></div> New in v2</span>
+  <span><div class="sw mod"></div> Modified in v2</span>
+  <span><div class="sw keep"></div> Unchanged from v1</span>
+</div>
+
+<h2>System Diagram (routes + services + data)</h2>
+<svg width="1100" height="640" viewBox="0 0 1100 640">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#7c6eb0"/>
+    </marker>
+    <marker id="arrowNew" markerWidth="10" markerHeight="7" refX="10" refY="3.5" orient="auto">
+      <polygon points="0 0, 10 3.5, 0 7" fill="#e85d75"/>
+    </marker>
+  </defs>
+
+  <!-- Client browsers -->
+  <rect x="30" y="40" width="160" height="60" rx="14" fill="#ffffff" stroke="#8b8698" stroke-width="1.5"/>
+  <text x="110" y="65" text-anchor="middle" font-size="14" font-weight="700">User Browser</text>
+  <text x="110" y="85" text-anchor="middle" font-size="11" fill="#8b8698">React SPA + Canvas</text>
+
+  <rect x="30" y="140" width="160" height="60" rx="14" fill="#ffffff" stroke="#8b8698" stroke-width="1.5"/>
+  <text x="110" y="165" text-anchor="middle" font-size="14" font-weight="700">Slack/Discord Bot</text>
+  <text x="110" y="185" text-anchor="middle" font-size="11" fill="#8b8698">Unfurls OG meta</text>
+
+  <!-- Nginx -->
+  <rect x="260" y="90" width="160" height="70" rx="14" fill="#4ecdc4" stroke="#2d2b3d" stroke-width="2"/>
+  <text x="340" y="118" text-anchor="middle" font-size="14" font-weight="700" fill="white">Nginx :8080</text>
+  <text x="340" y="138" text-anchor="middle" font-size="10" fill="white">+ /@username route</text>
+  <text x="340" y="152" text-anchor="middle" font-size="10" fill="white">+ /p/{emoji} route</text>
+
+  <path d="M 190 70 L 260 110" stroke="#7c6eb0" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+  <path d="M 190 170 L 260 140" stroke="#7c6eb0" stroke-width="2" marker-end="url(#arrow)" fill="none"/>
+
+  <!-- Backend FastAPI -->
+  <rect x="490" y="30" width="260" height="200" rx="14" fill="#4ecdc4" stroke="#2d2b3d" stroke-width="2"/>
+  <text x="620" y="55" text-anchor="middle" font-size="15" font-weight="700" fill="white">FastAPI Backend</text>
+  <line x1="500" y1="65" x2="740" y2="65" stroke="white" opacity="0.5"/>
+  <text x="500" y="85" font-size="11" fill="white">✓ /api/auth/*</text>
+  <text x="500" y="102" font-size="11" fill="white">✓ /api/links/*</text>
+  <text x="500" y="119" font-size="11" fill="white">✓ /api/trending</text>
+  <text x="500" y="136" font-size="11" fill="white" font-weight="700">★ /{emoji} → HTML interstitial</text>
+  <text x="500" y="153" font-size="11" fill="#ffe66d">+ /api/profiles/{username}</text>
+  <text x="500" y="170" font-size="11" fill="#ffe66d">+ /api/links/{id}/reactions</text>
+  <text x="500" y="187" font-size="11" fill="#ffe66d">+ /api/links/{id}/reroll</text>
+  <text x="500" y="204" font-size="11" fill="#ffe66d">+ /api/users/{id}/badges</text>
+  <text x="500" y="221" font-size="11" fill="#ffe66d">+ /api/share/{id}/card.png</text>
+
+  <path d="M 420 120 L 490 120" stroke="#7c6eb0" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- Services -->
+  <rect x="490" y="260" width="260" height="100" rx="14" fill="#fef7f0" stroke="#e85d75" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="620" y="285" text-anchor="middle" font-size="13" font-weight="700" fill="#e85d75">New Services (v2)</text>
+  <text x="500" y="308" font-size="11">• ShareCardRenderer (Pillow+QR)</text>
+  <text x="500" y="324" font-size="11">• DestinationMetaFetcher (httpx+selectolax)</text>
+  <text x="500" y="340" font-size="11">• BadgeEvaluator (cron + on-demand)</text>
+  <text x="500" y="356" font-size="11">• InterstitialRenderer (Jinja2 HTML+OG)</text>
+  <path d="M 620 230 L 620 260" stroke="#e85d75" stroke-width="2" marker-end="url(#arrowNew)"/>
+
+  <!-- PostgreSQL -->
+  <rect x="820" y="30" width="240" height="250" rx="14" fill="#ffffff" stroke="#8b8698" stroke-width="1.5"/>
+  <text x="940" y="55" text-anchor="middle" font-size="15" font-weight="700">PostgreSQL</text>
+  <line x1="830" y1="65" x2="1050" y2="65" stroke="#8b8698" opacity="0.4"/>
+  <text x="830" y="85" font-size="11">✓ users</text>
+  <text x="830" y="102" font-size="11">✓ links (+reroll_count, +dest_title, +og_image)</text>
+  <text x="830" y="119" font-size="11">✓ click_events</text>
+  <text x="830" y="140" font-size="11" fill="#e85d75" font-weight="700">+ user_profile</text>
+  <text x="840" y="155" font-size="10" fill="#8b8698">username, display_name, bio, avatar_emoji,</text>
+  <text x="840" y="168" font-size="10" fill="#8b8698">is_public, default_expiration, default_length</text>
+  <text x="830" y="188" font-size="11" fill="#e85d75" font-weight="700">+ reactions</text>
+  <text x="840" y="203" font-size="10" fill="#8b8698">link_id, emoji, ip_hash, created_at</text>
+  <text x="830" y="223" font-size="11" fill="#e85d75" font-weight="700">+ badges</text>
+  <text x="840" y="238" font-size="10" fill="#8b8698">slug, name, icon, criteria, threshold</text>
+  <text x="830" y="258" font-size="11" fill="#e85d75" font-weight="700">+ user_badges</text>
+  <text x="840" y="273" font-size="10" fill="#8b8698">user_id, badge_id, earned_at</text>
+
+  <path d="M 750 130 L 820 120" stroke="#7c6eb0" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- Redis -->
+  <rect x="820" y="310" width="240" height="140" rx="14" fill="#4ecdc4" stroke="#2d2b3d" stroke-width="2"/>
+  <text x="940" y="335" text-anchor="middle" font-size="15" font-weight="700" fill="white">Redis</text>
+  <line x1="830" y1="345" x2="1050" y2="345" stroke="white" opacity="0.4"/>
+  <text x="830" y="365" font-size="11" fill="white">✓ link:{emoji} → url</text>
+  <text x="830" y="382" font-size="11" fill="white">✓ ratelimit:*</text>
+  <text x="830" y="402" font-size="11" fill="#ffe66d">+ interstitial:{emoji} → HTML (60s TTL)</text>
+  <text x="830" y="419" font-size="11" fill="#ffe66d">+ sharecard:{id} → PNG bytes (24h TTL)</text>
+  <text x="830" y="436" font-size="11" fill="#ffe66d">+ profile:{username} → JSON (60s TTL)</text>
+
+  <path d="M 750 180 L 820 320" stroke="#7c6eb0" stroke-width="2.5" marker-end="url(#arrow)"/>
+
+  <!-- Background cron -->
+  <rect x="260" y="260" width="180" height="100" rx="14" fill="#fef7f0" stroke="#e85d75" stroke-width="2" stroke-dasharray="6,4"/>
+  <text x="350" y="285" text-anchor="middle" font-size="13" font-weight="700" fill="#e85d75">Badge Cron</text>
+  <text x="270" y="308" font-size="10">Runs hourly via</text>
+  <text x="270" y="322" font-size="10">FastAPI startup task</text>
+  <text x="270" y="336" font-size="10">+ on-demand when</text>
+  <text x="270" y="350" font-size="10">profile visited</text>
+
+  <path d="M 440 310 L 490 310" stroke="#e85d75" stroke-width="2" marker-end="url(#arrowNew)"/>
+
+  <!-- Share card generation flow -->
+  <rect x="30" y="440" width="1020" height="170" rx="14" fill="#fef7f0" stroke="#f4a259" stroke-width="2"/>
+  <text x="50" y="470" font-size="15" font-weight="700" fill="#f4a259">Share Card Generation — dual path</text>
+  <text x="50" y="495" font-size="12" fill="#2d2b3d">① Client-side download path: Canvas animation → MediaRecorder → .webm download (or gif.js fallback)</text>
+  <text x="50" y="515" font-size="12" fill="#2d2b3d">② Server-side OG path: GET /api/share/{id}/card.png → Pillow composes (emoji + destination title + QR + click count) → cache in Redis (24h) → return PNG</text>
+  <text x="50" y="535" font-size="12" fill="#2d2b3d">③ Interstitial HTML embeds og:image pointing to server PNG → Slack/Discord/X crawlers fetch it for unfurl</text>
+  <text x="50" y="560" font-size="12" fill="#2d2b3d">④ On destination title fetch failure: fallback to "untitled link" + placeholder PNG (no broken previews)</text>
+  <text x="50" y="585" font-size="12" fill="#2d2b3d">⑤ PNG regeneration triggered on reroll, title update, or 24h cache expiry</text>
+</svg>
+
+<h2>Database Delta</h2>
+<table>
+  <tr><th>Object</th><th>Change</th><th>Details</th></tr>
+  <tr><td>links</td><td><span class="tag-mod">modified</span></td><td>+ reroll_count INT NOT NULL DEFAULT 0, + destination_title TEXT NULL, + destination_og_image TEXT NULL</td></tr>
+  <tr><td>user_profile</td><td><span class="tag-new">new table</span></td><td>user_id PK FK, username VARCHAR(20) UNIQUE NULL, display_name VARCHAR(60), bio TEXT, avatar_emoji VARCHAR(10), is_public BOOL DEFAULT true, default_expiration VARCHAR(10) DEFAULT 'never', default_emoji_length INT DEFAULT 2</td></tr>
+  <tr><td>reactions</td><td><span class="tag-new">new table</span></td><td>id PK, link_id FK, emoji VARCHAR(10), ip_hash VARCHAR(64), created_at, UNIQUE(link_id, emoji, ip_hash)</td></tr>
+  <tr><td>badges</td><td><span class="tag-new">new table</span></td><td>id PK, slug VARCHAR(40) UNIQUE, name, description, icon_emoji, criteria_type ENUM, threshold INT — seeded at migration</td></tr>
+  <tr><td>user_badges</td><td><span class="tag-new">new table</span></td><td>user_id FK, badge_id FK, earned_at, PRIMARY KEY(user_id, badge_id)</td></tr>
+</table>
+
+<h2>New Routes Delta</h2>
+<table>
+  <tr><th>Method</th><th>Path</th><th>Purpose</th></tr>
+  <tr><td>GET</td><td>/{emoji}</td><td><span class="tag-mod">modified</span> Was 302 → now HTML interstitial with OG meta, 1.5s JS redirect</td></tr>
+  <tr><td>GET</td><td>/p/{emoji}</td><td>Public link detail page (React SPA route)</td></tr>
+  <tr><td>GET</td><td>/@{username}</td><td>Public profile page (React SPA route)</td></tr>
+  <tr><td>GET</td><td>/profile/settings</td><td>Authed profile settings (React SPA route)</td></tr>
+  <tr><td>GET</td><td>/api/profiles/me</td><td>Get own profile</td></tr>
+  <tr><td>PATCH</td><td>/api/profiles/me</td><td>Update own profile (display name, bio, avatar, defaults)</td></tr>
+  <tr><td>POST</td><td>/api/profiles/me/username</td><td>Claim username (one-time or rename, enforced unique)</td></tr>
+  <tr><td>GET</td><td>/api/profiles/{username}</td><td>Public profile lookup by username</td></tr>
+  <tr><td>POST</td><td>/api/links/{id}/reactions</td><td>Add reaction (emoji), rate-limited, deduped by ip_hash</td></tr>
+  <tr><td>GET</td><td>/api/links/{id}/reactions</td><td>List reaction counts for a link</td></tr>
+  <tr><td>POST</td><td>/api/links/{id}/reroll</td><td>Atomic reroll (max 3), invalidates Redis cache</td></tr>
+  <tr><td>GET</td><td>/api/users/{id}/badges</td><td>Badges earned by a user (for profile page)</td></tr>
+  <tr><td>GET</td><td>/api/share/{id}/card.png</td><td>Server-rendered share card PNG for OG image</td></tr>
+  <tr><td>GET</td><td>/api/links/{id}/public</td><td>Public-facing link detail (for /p/{emoji} page data)</td></tr>
+</table>
+
+</body>
+</html>

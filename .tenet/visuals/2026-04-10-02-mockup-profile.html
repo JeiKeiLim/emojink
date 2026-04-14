@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Emojink v2 — Profile Mockup</title>
+<style>
+  :root {
+    --coral: #e85d75; --orange: #f4a259; --purple: #7c6eb0; --teal: #4ecdc4;
+    --yellow: #ffe66d; --red: #ff6b6b; --bg: #fef7f0; --card: #fff;
+    --text: #2d2b3d; --muted: #8b8698;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 32px; }
+  h1 { color: var(--coral); text-align: center; }
+  .wrap { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 1fr 1fr; gap: 32px; }
+  .panel { background: white; border-radius: 24px; padding: 28px; box-shadow: 0 12px 40px rgba(124,110,176,0.1); }
+  .panel h2 { color: var(--purple); margin-top: 0; font-size: 16px; }
+  .panel h2 span { background: var(--yellow); padding: 2px 8px; border-radius: 6px; font-size: 11px; margin-left: 8px; }
+
+  /* Profile page preview */
+  .profile-hero { text-align: center; padding: 24px; background: linear-gradient(135deg, #fff5ee, #fef7f0); border-radius: 20px; }
+  .avatar { font-size: 64px; display: inline-block; background: white; width: 110px; height: 110px; line-height: 110px; border-radius: 50%; box-shadow: 0 8px 24px rgba(232,93,117,0.2); animation: wiggle 3s ease-in-out infinite; }
+  @keyframes wiggle { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-3deg); } 75% { transform: rotate(3deg); } }
+  .username { color: var(--coral); font-size: 22px; font-weight: 900; margin-top: 12px; }
+  .display-name { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .bio { margin-top: 12px; font-size: 14px; line-height: 1.5; max-width: 320px; margin-left: auto; margin-right: auto; }
+  .stats-row { display: flex; justify-content: space-around; margin-top: 20px; padding: 16px; background: white; border-radius: 16px; }
+  .stats-row div { text-align: center; }
+  .stats-row strong { display: block; font-size: 20px; color: var(--coral); }
+  .stats-row span { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+
+  .badges { margin-top: 20px; }
+  .badges-title { font-weight: 700; font-size: 13px; margin-bottom: 10px; color: var(--purple); }
+  .badge-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+  .badge { background: linear-gradient(135deg, var(--yellow), var(--orange)); border-radius: 14px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 24px; box-shadow: 0 4px 12px rgba(244,162,89,0.3); cursor: pointer; transition: transform 0.15s; position: relative; }
+  .badge:hover { transform: scale(1.1) rotate(-5deg); }
+  .badge.locked { background: #f0eae0; opacity: 0.4; }
+  .badge::after { content: attr(data-tip); position: absolute; bottom: -28px; left: 50%; transform: translateX(-50%); background: var(--text); color: white; padding: 3px 8px; border-radius: 6px; font-size: 10px; white-space: nowrap; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  .badge:hover::after { opacity: 1; }
+
+  .links-section { margin-top: 24px; }
+  .links-section h3 { font-size: 13px; color: var(--purple); margin-bottom: 10px; }
+  .link-card { background: white; border: 2px solid #f0eae0; border-radius: 14px; padding: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.15s; }
+  .link-card:hover { border-color: var(--teal); transform: translateX(2px); }
+  .link-emoji { font-size: 28px; }
+  .link-info { flex: 1; min-width: 0; }
+  .link-title { font-weight: 700; font-size: 14px; }
+  .link-host { font-size: 12px; color: var(--muted); }
+  .link-clicks { font-size: 12px; color: var(--coral); font-weight: 700; }
+
+  /* Settings form */
+  .form-row { margin-bottom: 16px; }
+  .form-row label { display: block; font-size: 12px; font-weight: 700; color: var(--purple); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .form-row input, .form-row textarea, .form-row select { width: 100%; border: 2px solid #f0eae0; border-radius: 12px; padding: 12px 14px; font-size: 14px; font-family: inherit; background: white; }
+  .form-row input:focus, .form-row textarea:focus { outline: none; border-color: var(--teal); }
+  .form-row textarea { min-height: 70px; resize: vertical; }
+  .toggle { display: flex; align-items: center; gap: 10px; }
+  .toggle-switch { width: 48px; height: 28px; background: var(--teal); border-radius: 14px; position: relative; cursor: pointer; }
+  .toggle-switch::after { content: ''; width: 22px; height: 22px; background: white; border-radius: 50%; position: absolute; top: 3px; right: 3px; box-shadow: 0 2px 6px rgba(0,0,0,0.2); }
+  .avatar-picker { display: flex; gap: 8px; flex-wrap: wrap; }
+  .avatar-picker button { font-size: 28px; width: 54px; height: 54px; border-radius: 50%; border: 2px solid transparent; background: #f0eae0; cursor: pointer; }
+  .avatar-picker button.selected { border-color: var(--coral); background: #fff0f3; }
+  .save-btn { background: linear-gradient(135deg, var(--coral), var(--orange)); color: white; border: none; padding: 14px 32px; border-radius: 14px; font-weight: 700; font-size: 14px; cursor: pointer; width: 100%; box-shadow: 0 6px 16px rgba(232,93,117,0.3); }
+</style>
+</head>
+<body>
+
+<h1>👤 Social Profile</h1>
+
+<div class="wrap">
+
+  <!-- Public profile view (at /@pizzafan) -->
+  <div class="panel">
+    <h2>Public Profile Page <span>/@pizzafan</span></h2>
+    <div class="profile-hero">
+      <div class="avatar">🍕</div>
+      <div class="username">@pizzafan</div>
+      <div class="display-name">Jamie Pepperoni</div>
+      <div class="bio">Sharing the best slices of the internet. DMs open for extra cheese recommendations. 🧀</div>
+    </div>
+    <div class="stats-row">
+      <div><strong>47</strong><span>links</span></div>
+      <div><strong>12.3k</strong><span>clicks</span></div>
+      <div><strong>284</strong><span>reactions</span></div>
+      <div><strong>6</strong><span>badges</span></div>
+    </div>
+    <div class="badges">
+      <div class="badges-title">🏆 Badges earned</div>
+      <div class="badge-grid">
+        <div class="badge" data-tip="First Link">🎉</div>
+        <div class="badge" data-tip="Century Club (100 clicks)">💯</div>
+        <div class="badge" data-tip="Viral (1k clicks)">🦠</div>
+        <div class="badge" data-tip="Collector (50 links)">📚</div>
+        <div class="badge" data-tip="Re-roll Junkie">🎲</div>
+        <div class="badge" data-tip="Reaction Magnet">🧲</div>
+        <div class="badge locked" data-tip="Mega Viral (10k clicks)">🚀</div>
+        <div class="badge locked" data-tip="Internet Legend">👑</div>
+        <div class="badge locked" data-tip="???">❓</div>
+        <div class="badge locked" data-tip="???">❓</div>
+        <div class="badge locked" data-tip="???">❓</div>
+        <div class="badge locked" data-tip="???">❓</div>
+      </div>
+    </div>
+    <div class="links-section">
+      <h3>🔗 Public Links</h3>
+      <div class="link-card">
+        <div class="link-emoji">🍕🎮</div>
+        <div class="link-info"><div class="link-title">The ultimate pizza gaming setup guide</div><div class="link-host">pizza-gaming-rocket.com</div></div>
+        <div class="link-clicks">2.3k</div>
+      </div>
+      <div class="link-card">
+        <div class="link-emoji">🦑📖</div>
+        <div class="link-info"><div class="link-title">Squid Game explained by a marine biologist</div><div class="link-host">youtube.com</div></div>
+        <div class="link-clicks">892</div>
+      </div>
+      <div class="link-card">
+        <div class="link-emoji">🎨🤖</div>
+        <div class="link-info"><div class="link-title">AI art tutorials for beginners</div><div class="link-host">medium.com</div></div>
+        <div class="link-clicks">412</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings form (at /profile/settings) -->
+  <div class="panel">
+    <h2>Profile Settings <span>/profile/settings</span></h2>
+
+    <div class="form-row">
+      <label>Avatar Emoji</label>
+      <div class="avatar-picker">
+        <button>😎</button>
+        <button class="selected">🍕</button>
+        <button>🦄</button>
+        <button>🐙</button>
+        <button>🌈</button>
+        <button>🚀</button>
+        <button>🎨</button>
+        <button>🔥</button>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>Username (unique, lowercase a-z, 0-9, underscore)</label>
+      <input value="pizzafan" placeholder="yourname" />
+      <div style="font-size: 11px; color: var(--teal); margin-top: 4px;">✓ Available — localhost:8080/@pizzafan</div>
+    </div>
+
+    <div class="form-row">
+      <label>Display Name</label>
+      <input value="Jamie Pepperoni" placeholder="Your display name" />
+    </div>
+
+    <div class="form-row">
+      <label>Bio</label>
+      <textarea>Sharing the best slices of the internet. DMs open for extra cheese recommendations. 🧀</textarea>
+    </div>
+
+    <div class="form-row toggle">
+      <div class="toggle-switch"></div>
+      <div>
+        <div style="font-weight: 700; font-size: 13px;">Public Profile</div>
+        <div style="font-size: 11px; color: var(--muted);">Others can visit /@pizzafan and see your public links</div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <label>Default Link Expiration</label>
+      <select>
+        <option>Never</option><option>1 hour</option><option>24 hours</option>
+        <option>7 days</option><option>30 days</option>
+      </select>
+    </div>
+
+    <div class="form-row">
+      <label>Default Emoji Count</label>
+      <select>
+        <option>2 emoji (shorter, more collisions)</option>
+        <option>3 emoji</option>
+        <option>4 emoji</option>
+        <option>5 emoji (longest, rarest)</option>
+      </select>
+    </div>
+
+    <button class="save-btn">Save Settings 🎉</button>
+  </div>
+
+</div>
+
+</body>
+</html>

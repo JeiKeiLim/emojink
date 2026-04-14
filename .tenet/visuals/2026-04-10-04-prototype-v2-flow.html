@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Emojink v2 — Interactive Prototype</title>
+<style>
+  :root {
+    --coral: #e85d75; --orange: #f4a259; --purple: #7c6eb0; --teal: #4ecdc4;
+    --yellow: #ffe66d; --red: #ff6b6b; --bg: #fef7f0; --card: #fff;
+    --text: #2d2b3d; --muted: #8b8698;
+  }
+  * { box-sizing: border-box; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); margin: 0; padding: 0; }
+  .header { background: white; padding: 16px 24px; border-bottom: 2px solid #f0eae0; display: flex; justify-content: space-between; align-items: center; }
+  .logo { font-weight: 900; color: var(--coral); font-size: 22px; }
+  .flow-nav { display: flex; gap: 6px; flex-wrap: wrap; }
+  .flow-nav button { background: #fef7f0; border: 2px solid transparent; padding: 6px 12px; border-radius: 12px; font-size: 11px; font-weight: 700; cursor: pointer; }
+  .flow-nav button.active { background: var(--coral); color: white; }
+  .container { max-width: 760px; margin: 32px auto; padding: 0 16px; }
+  .screen { display: none; animation: fadeIn 0.35s ease-out; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .card { background: white; border-radius: 24px; padding: 32px; box-shadow: 0 12px 40px rgba(124,110,176,0.1); }
+  h1 { color: var(--coral); margin-top: 0; }
+  h2 { color: var(--purple); }
+  button.primary { background: linear-gradient(135deg, var(--coral), var(--orange)); color: white; border: none; padding: 14px 28px; border-radius: 14px; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 8px 20px rgba(232,93,117,0.3); }
+  button.primary:hover { transform: translateY(-2px); }
+  button.secondary { background: white; border: 2px solid var(--teal); color: var(--teal); padding: 12px 20px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+  input { width: 100%; padding: 14px 16px; border: 2px solid #f0eae0; border-radius: 14px; font-size: 15px; font-family: inherit; }
+  input:focus { outline: none; border-color: var(--teal); }
+  .big-emoji { font-size: 72px; text-align: center; animation: bounce 1.6s ease-in-out infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+  .toast { position: fixed; top: 80px; right: 24px; background: var(--teal); color: white; padding: 14px 20px; border-radius: 14px; font-weight: 700; box-shadow: 0 8px 24px rgba(78,205,196,0.4); opacity: 0; transition: opacity 0.3s; z-index: 100; }
+  .toast.show { opacity: 1; }
+  .short-url-box { background: #fef7f0; border-radius: 16px; padding: 20px; text-align: center; margin: 16px 0; display: flex; align-items: center; justify-content: center; gap: 14px; }
+  .short-url-box code { font-size: 22px; font-weight: 700; color: var(--purple); }
+  .copy-btn { background: var(--teal); color: white; border: none; padding: 10px 18px; border-radius: 12px; font-weight: 700; cursor: pointer; font-size: 13px; }
+  .copy-btn:hover { background: #3ab8af; }
+
+  /* Interstitial */
+  .interstitial { background: linear-gradient(135deg, #fff5ee, #fef7f0); border-radius: 20px; padding: 32px; text-align: center; }
+  .countdown-ring { font-size: 14px; color: var(--muted); margin: 20px 0; }
+  .countdown-ring strong { color: var(--coral); font-size: 18px; }
+  .reaction-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; margin: 20px 0; }
+  .reaction-row button { background: white; border: 2px solid transparent; border-radius: 20px; padding: 12px 16px; font-size: 22px; cursor: pointer; transition: all 0.2s; box-shadow: 0 3px 10px rgba(0,0,0,0.06); }
+  .reaction-row button:hover { transform: scale(1.15) rotate(-5deg); border-color: var(--teal); }
+  .reaction-row button.tapped { border-color: var(--coral); background: #fff0f3; animation: pulse 0.4s; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.25); } }
+  .reaction-row .count { font-size: 12px; color: var(--muted); margin-left: 4px; font-weight: 700; }
+
+  /* Badges */
+  .badge-unlock { text-align: center; padding: 40px; background: linear-gradient(135deg, var(--yellow), var(--orange)); border-radius: 24px; color: var(--text); animation: badgePop 0.6s cubic-bezier(0.18, 0.89, 0.32, 1.28); }
+  @keyframes badgePop { 0% { transform: scale(0.3) rotate(-180deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+  .badge-unlock .icon { font-size: 80px; }
+  .badge-unlock h2 { margin: 8px 0; color: var(--text); }
+
+  /* Trending */
+  .trending-item { display: flex; align-items: center; gap: 14px; padding: 14px; background: white; border: 2px solid #f0eae0; border-radius: 14px; margin-bottom: 10px; cursor: pointer; }
+  .trending-item:hover { border-color: var(--teal); }
+  .trending-rank { font-weight: 900; color: var(--coral); font-size: 20px; }
+  .trending-emoji { font-size: 28px; }
+  .trending-info { flex: 1; min-width: 0; }
+  .trending-title { font-weight: 700; font-size: 14px; }
+  .trending-host { font-size: 12px; color: var(--muted); }
+  .trending-clicks { font-size: 12px; color: var(--coral); font-weight: 700; }
+  .trending-copy { background: #fef7f0; border: none; padding: 8px 10px; border-radius: 10px; cursor: pointer; font-size: 13px; }
+
+  .hint { background: #fef7f0; border-left: 4px solid var(--purple); padding: 12px 16px; border-radius: 8px; font-size: 13px; color: var(--muted); margin-top: 20px; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">🎉 Emojink <span style="font-size: 11px; color: var(--muted); font-weight: 400;">v2 prototype</span></div>
+  <div class="flow-nav">
+    <button onclick="goto(1)" class="active" id="nav1">1. Create</button>
+    <button onclick="goto(2)" id="nav2">2. Share</button>
+    <button onclick="goto(3)" id="nav3">3. Interstitial</button>
+    <button onclick="goto(4)" id="nav4">4. Badge</button>
+    <button onclick="goto(5)" id="nav5">5. Trending</button>
+    <button onclick="goto(6)" id="nav6">6. Profile</button>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Screen 1: Create link -->
+  <div class="screen active" id="screen1">
+    <div class="card">
+      <h1>✨ Shorten a URL</h1>
+      <p style="color: var(--muted);">Paste a link and get an emoji short URL.</p>
+      <input value="https://arxiv.org/abs/2404.01234" />
+      <div style="margin-top: 16px;"><button class="primary" onclick="goto(2)">Make it emoji 🎲</button></div>
+      <div class="hint">In v1, the copy button was broken. In v2, it's fixed + added to My Links + Trending + Share Card.</div>
+    </div>
+  </div>
+
+  <!-- Screen 2: Share -->
+  <div class="screen" id="screen2">
+    <div class="card">
+      <h1>🎉 Your emoji link!</h1>
+      <div class="big-emoji">🐙🎨</div>
+      <div class="short-url-box">
+        <code>localhost:8080/🐙🎨</code>
+        <button class="copy-btn" onclick="copyToast()">📋 Copy</button>
+      </div>
+      <div style="display: flex; gap: 10px; margin-top: 20px; flex-wrap: wrap;">
+        <button class="secondary" onclick="goto(3)">Preview interstitial →</button>
+        <button class="secondary">🖼️ Download PNG</button>
+        <button class="secondary">🎬 Download animated</button>
+        <button class="secondary">🎲 Re-roll (2 left)</button>
+      </div>
+      <div class="hint">The "Copy" button now actually works (v1 bug fix). Download generates the share card. Re-roll is server-side atomic, max 3 per link.</div>
+    </div>
+  </div>
+
+  <!-- Screen 3: Interstitial -->
+  <div class="screen" id="screen3">
+    <div class="card">
+      <h1>🚦 Visitor lands on /🐙🎨</h1>
+      <div class="interstitial">
+        <div class="big-emoji">🐙🎨</div>
+        <div style="font-size: 18px; font-weight: 700; margin: 10px 0;">Octopus Neural Networks — Deep Dive</div>
+        <div style="font-size: 12px; color: var(--muted);">arxiv.org · 2,340 clicks · shared by @pizzafan</div>
+        <div class="reaction-row">
+          <button onclick="tapReact(this, 0)">🔥 <span class="count" id="r0">42</span></button>
+          <button onclick="tapReact(this, 1)">😍 <span class="count" id="r1">28</span></button>
+          <button onclick="tapReact(this, 2)">🤯 <span class="count" id="r2">15</span></button>
+          <button onclick="tapReact(this, 3)">💯 <span class="count" id="r3">10</span></button>
+        </div>
+        <div class="countdown-ring">redirecting in <strong id="countdown">1.5</strong>s · <a href="#" style="color: var(--purple);">skip →</a></div>
+      </div>
+      <div style="margin-top: 16px;"><button class="primary" onclick="goto(4)">Continue → badge unlock</button></div>
+      <div class="hint">Before v2, /{emoji} was a plain 302. Now it's HTML with OG meta (rich Slack/Discord previews) + emoji reactions that aggregate on trending.</div>
+    </div>
+  </div>
+
+  <!-- Screen 4: Badge unlock -->
+  <div class="screen" id="screen4">
+    <div class="card">
+      <div class="badge-unlock">
+        <div class="icon">💯</div>
+        <h2>Badge unlocked!</h2>
+        <div style="font-weight: 700;">Century Club</div>
+        <div style="font-size: 13px; opacity: 0.8; margin-top: 6px;">One of your links hit 100 clicks 🎉</div>
+      </div>
+      <div style="margin-top: 20px;"><button class="primary" onclick="goto(5)">Continue → trending</button></div>
+      <div class="hint">Badges are awarded server-side — no way to cheese them. Shown on profile and via toast on next page load.</div>
+    </div>
+  </div>
+
+  <!-- Screen 5: Trending -->
+  <div class="screen" id="screen5">
+    <div class="card">
+      <h1>🔥 Trending Now</h1>
+      <div class="trending-item" onclick="goto(3)">
+        <div class="trending-rank">#1</div>
+        <div class="trending-emoji">🐙🎨</div>
+        <div class="trending-info">
+          <div class="trending-title">Octopus Neural Networks — Deep Dive</div>
+          <div class="trending-host">arxiv.org · by @pizzafan</div>
+        </div>
+        <div class="trending-clicks">2.3k · 🔥42</div>
+        <button class="trending-copy" onclick="event.stopPropagation(); copyToast();">📋</button>
+      </div>
+      <div class="trending-item">
+        <div class="trending-rank">#2</div>
+        <div class="trending-emoji">🦄🌈</div>
+        <div class="trending-info">
+          <div class="trending-title">Rainbow Road speedrun WR 1:42</div>
+          <div class="trending-host">youtube.com · by @rainbows</div>
+        </div>
+        <div class="trending-clicks">1.8k · 😍35</div>
+        <button class="trending-copy" onclick="event.stopPropagation(); copyToast();">📋</button>
+      </div>
+      <div class="trending-item">
+        <div class="trending-rank">#3</div>
+        <div class="trending-emoji">🍕🎮</div>
+        <div class="trending-info">
+          <div class="trending-title">Ultimate pizza gaming setup guide</div>
+          <div class="trending-host">pizza-gaming-rocket.com · by @pizzafan</div>
+        </div>
+        <div class="trending-clicks">1.2k · 🎯20</div>
+        <button class="trending-copy" onclick="event.stopPropagation(); copyToast();">📋</button>
+      </div>
+      <div style="margin-top: 20px;"><button class="primary" onclick="goto(6)">Visit creator's profile →</button></div>
+      <div class="hint">In v1, trending rows were static text. In v2: click row → go to /p/{emoji}, click copy → copy short URL, click creator → go to /@username.</div>
+    </div>
+  </div>
+
+  <!-- Screen 6: Profile -->
+  <div class="screen" id="screen6">
+    <div class="card">
+      <div style="text-align: center; padding: 24px;">
+        <div style="font-size: 64px; display: inline-block; background: white; width: 110px; height: 110px; line-height: 110px; border-radius: 50%; box-shadow: 0 8px 24px rgba(232,93,117,0.2);">🍕</div>
+        <div style="color: var(--coral); font-size: 22px; font-weight: 900; margin-top: 12px;">@pizzafan</div>
+        <div style="font-size: 14px; color: var(--muted);">Jamie Pepperoni</div>
+        <div style="margin-top: 10px; font-size: 13px;">Sharing the best slices of the internet. 🧀</div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 20px 0;">
+        <div style="text-align: center; background: #fef7f0; padding: 14px; border-radius: 14px;"><strong style="display: block; color: var(--coral); font-size: 20px;">47</strong><span style="font-size: 10px; color: var(--muted);">LINKS</span></div>
+        <div style="text-align: center; background: #fef7f0; padding: 14px; border-radius: 14px;"><strong style="display: block; color: var(--coral); font-size: 20px;">12.3k</strong><span style="font-size: 10px; color: var(--muted);">CLICKS</span></div>
+        <div style="text-align: center; background: #fef7f0; padding: 14px; border-radius: 14px;"><strong style="display: block; color: var(--coral); font-size: 20px;">284</strong><span style="font-size: 10px; color: var(--muted);">REACTS</span></div>
+        <div style="text-align: center; background: #fef7f0; padding: 14px; border-radius: 14px;"><strong style="display: block; color: var(--coral); font-size: 20px;">6</strong><span style="font-size: 10px; color: var(--muted);">BADGES</span></div>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px;">
+        <div style="background: linear-gradient(135deg, var(--yellow), var(--orange)); aspect-ratio: 1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px;">🎉</div>
+        <div style="background: linear-gradient(135deg, var(--yellow), var(--orange)); aspect-ratio: 1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px;">💯</div>
+        <div style="background: linear-gradient(135deg, var(--yellow), var(--orange)); aspect-ratio: 1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px;">🦠</div>
+        <div style="background: linear-gradient(135deg, var(--yellow), var(--orange)); aspect-ratio: 1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px;">📚</div>
+        <div style="background: linear-gradient(135deg, var(--yellow), var(--orange)); aspect-ratio: 1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px;">🎲</div>
+        <div style="background: linear-gradient(135deg, var(--yellow), var(--orange)); aspect-ratio: 1; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px;">🧲</div>
+      </div>
+      <div style="margin-top: 20px;"><button class="primary" onclick="goto(1)">↺ Start over</button></div>
+      <div class="hint">Profile page is publicly visible at /@username. Users can edit via /profile/settings. Private toggle hides the entire profile.</div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">✓ Copied!</div>
+
+<script>
+  function goto(n) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.flow-nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById('screen' + n).classList.add('active');
+    document.getElementById('nav' + n).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+  function copyToast() {
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 1500);
+  }
+  function tapReact(btn, i) {
+    btn.classList.add('tapped');
+    const counter = document.getElementById('r' + i);
+    counter.textContent = (parseInt(counter.textContent) + 1).toString();
+  }
+</script>
+
+</body>
+</html>
