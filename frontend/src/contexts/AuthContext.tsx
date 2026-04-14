@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react'
 import axios from 'axios'
+import { badgeResponseInterceptor } from '../lib/badgeEvents'
 
 interface User {
   id: string
@@ -34,6 +35,12 @@ api.interceptors.request.use((config) => {
   }
   return config
 })
+
+// Centralized newly_earned detection: any authed response that carries
+// `newly_earned` (top-level or under `data`) publishes to the badgeEvents
+// bus so BadgeContext can fire the unlock toast without having every call
+// site sprinkle celebrate(...) invocations.
+api.interceptors.response.use(badgeResponseInterceptor)
 
 export { api }
 

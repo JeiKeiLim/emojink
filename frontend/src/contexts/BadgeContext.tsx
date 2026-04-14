@@ -13,13 +13,15 @@ import BadgeUnlockToast, {
   type BadgeToastData,
 } from '../components/BadgeUnlockToast'
 import type { EarnedBadge } from '../components/BadgeGrid'
+import {
+  badgeEvents,
+  extractNewlyEarned,
+  extractUserId,
+} from '../lib/badgeEvents'
 
 interface BadgeContextValue {
   celebrate: (slugs: string[], userId?: string) => Promise<void>
-  celebrateFromResponse: (
-    data: unknown,
-    userId?: string,
-  ) => Promise<void>
+  celebrateFromResponse: (data: unknown, userId?: string) => Promise<void>
   clear: () => void
   active: BadgeToastData[]
 }
@@ -36,29 +38,6 @@ interface Envelope<T> {
 interface BadgeCollectionResponse {
   earned: EarnedBadge[]
   locked: unknown[]
-}
-
-function extractUserId(data: unknown): string | undefined {
-  if (!data || typeof data !== 'object') return undefined
-  const envelope = data as { data?: unknown }
-  const inner =
-    envelope && 'data' in envelope && envelope.data && typeof envelope.data === 'object'
-      ? (envelope.data as Record<string, unknown>)
-      : (data as Record<string, unknown>)
-  const uid = inner?.user_id
-  return typeof uid === 'string' ? uid : undefined
-}
-
-function extractNewlyEarned(data: unknown): string[] {
-  if (!data || typeof data !== 'object') return []
-  const envelope = data as { data?: unknown }
-  const inner =
-    envelope && 'data' in envelope && envelope.data && typeof envelope.data === 'object'
-      ? (envelope.data as Record<string, unknown>)
-      : (data as Record<string, unknown>)
-  const raw = inner?.newly_earned
-  if (!Array.isArray(raw)) return []
-  return raw.filter((s): s is string => typeof s === 'string' && s.length > 0)
 }
 
 export function BadgeProvider({ children }: { children: ReactNode }) {
@@ -80,9 +59,6 @@ export function BadgeProvider({ children }: { children: ReactNode }) {
       const fresh = slugs.filter((s) => !shownRef.current.has(s))
       if (fresh.length === 0) return
 
-      let metadata: Record<string, EarnedBadge> = {}
-
-      // Try cache first for all slugs
       const uncachedSlugs = fresh.filter(
         (s) => !metaCacheRef.current.has(s),
       )
@@ -100,7 +76,7 @@ export function BadgeProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      metadata = Object.fromEntries(
+      const metadata: Record<string, EarnedBadge> = Object.fromEntries(
         fresh
           .map((s) => [s, metaCacheRef.current.get(s)] as const)
           .filter(([, b]) => b !== undefined) as [string, EarnedBadge][],
@@ -133,23 +109,16 @@ export function BadgeProvider({ children }: { children: ReactNode }) {
     [celebrate],
   )
 
-  // Global axios response interceptor: scan any response envelope for
-  // newly_earned and fire toasts automatically.
+  // Subscribe to the badgeEvents bus. The axios response interceptor
+  // registered on `api` (see AuthContext) publishes any newly_earned slugs
+  // here. This keeps the detection logic in the API layer and lets the
+  // React context be a passive consumer.
   useEffect(() => {
-    const interceptorId = api.interceptors.response.use(
-      (response) => {
-        try {
-          void celebrateFromResponse(response.data)
-        } catch {
-          /* never break the response pipeline */
-        }
-        return response
-      },
-    )
-    return () => {
-      api.interceptors.response.eject(interceptorId)
-    }
-  }, [celebrateFromResponse])
+    const off = badgeEvents.on(({ slugs, userId }) => {
+      void celebrate(slugs, userId)
+    })
+    return off
+  }, [celebrate])
 
   const value = useMemo<BadgeContextValue>(
     () => ({ celebrate, celebrateFromResponse, clear, active }),
