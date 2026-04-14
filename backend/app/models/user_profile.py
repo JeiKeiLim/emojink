@@ -40,3 +40,4 @@ class UserProfile(Base):
     updated_at: Mapped[datetime] = mapped_column(
         nullable=False, server_default=func.now()
     )
+    badges_last_seen_at: Mapped[datetime | None] = mapped_column(nullable=True)
