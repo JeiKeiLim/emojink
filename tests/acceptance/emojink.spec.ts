@@ -58,12 +58,25 @@ test.describe('Redirect', () => {
     emojiCode = linkData.emoji_code;
   });
 
-  test('visiting emoji URL redirects to original URL', async ({ page }) => {
+  test('visiting emoji URL serves the 200 HTML interstitial that JS-redirects', async ({ request }) => {
+    // Spec §F3 / iron law 22: the convenience alias /{emoji_code} is preserved,
+    // but it now serves a 200 text/html interstitial that performs a JS
+    // redirect via window.location.replace. Asserting on the interstitial
+    // markers is what makes this test actually validate the new behavior —
+    // a bare "status 200" check would pass against any random HTML page.
     const encodedEmoji = encodeURIComponent(emojiCode);
-    const response = await page.goto(`${BASE_URL}/${encodedEmoji}`);
-
-    // Should have been redirected to the target URL
-    expect(page.url()).toContain('example.com/redirect-target');
+    const res = await request.get(`${BASE_URL}/${encodedEmoji}`, { maxRedirects: 0 });
+    expect(res.status()).toBe(200);
+    const ct = res.headers()['content-type'] ?? '';
+    expect(ct).toContain('text/html');
+    const html = await res.text();
+    // The interstitial template embeds the emoji code in the <title>/og tags,
+    // wires the JS redirect via window.location.replace, and tags the
+    // reactions row with the link id via data-link-id.
+    expect(html).toContain('window.location.replace');
+    expect(html).toMatch(/data-link-id="[0-9a-f-]{36}"/);
+    expect(html).toContain(emojiCode);
+    expect(html).toContain('example.com/redirect-target');
   });
 });
 
@@ -123,10 +136,16 @@ test.describe('Link Expiration', () => {
     });
     const linkData = await linkRes.json().then(r => r.data || r);
 
-    // Verify link works initially
+    // Verify link works initially. Per spec §F3 / iron law 22, a non-expired
+    // link now responds with a 200 HTML interstitial rather than a 302 — the
+    // body must contain the JS redirect to the destination.
     const encodedEmoji = encodeURIComponent(linkData.emoji_code);
     const initialRes = await request.get(`${BASE_URL}/${encodedEmoji}`, { maxRedirects: 0 });
-    expect(initialRes.status()).toBe(302);
+    expect(initialRes.status()).toBe(200);
+    expect(initialRes.headers()['content-type'] ?? '').toContain('text/html');
+    const initialHtml = await initialRes.text();
+    expect(initialHtml).toContain('window.location.replace');
+    expect(initialHtml).toContain('example.com/will-expire');
   });
 });
 
