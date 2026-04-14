@@ -110,6 +110,21 @@ describe('ProfileContext', () => {
     expect(screen.getByTestId('profile-public')).toHaveTextContent('private')
   })
 
+  it('sets error state when /profiles/me fetch rejects', async () => {
+    authedStorage()
+    vi.spyOn(api, 'get').mockRejectedValueOnce(new Error('Network error'))
+
+    renderWithProfile()
+
+    await waitFor(() =>
+      expect(screen.getByTestId('profile-error')).toHaveTextContent(
+        'Failed to load profile',
+      ),
+    )
+    expect(screen.getByTestId('profile-username')).toHaveTextContent('none')
+    expect(screen.getByTestId('profile-loading')).toHaveTextContent('idle')
+  })
+
   it('throws when useProfile is called outside ProfileProvider', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     expect(() =>

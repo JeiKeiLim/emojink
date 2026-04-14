@@ -144,6 +144,67 @@ describe('ProfileSettingsPage', () => {
     expect(availability.textContent ?? '').not.toMatch(/✓ Available/)
   })
 
+  it('calls refreshProfile after successful PATCH /me', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+
+    vi.spyOn(api, 'get').mockResolvedValueOnce(ok(sampleProfile))
+
+    vi.spyOn(api, 'patch').mockResolvedValueOnce(
+      ok({ ...sampleProfile, bio: 'Updated bio' }),
+    )
+
+    const { refreshFn } = renderPage()
+
+    await waitFor(() =>
+      expect(screen.getByTestId('profile-settings-page')).toBeInTheDocument(),
+    )
+
+    const bioInput = screen.getByTestId('bio-input')
+    await user.clear(bioInput)
+    await user.type(bioInput, 'Updated bio')
+
+    await user.click(screen.getByTestId('save-button'))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('toast')).toHaveTextContent(/saved/i),
+    )
+
+    expect(refreshFn).toHaveBeenCalledTimes(1)
+  })
+
+  it('calls refreshProfile after successful username claim', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+
+    vi.spyOn(api, 'get')
+      .mockResolvedValueOnce(ok({ ...sampleProfile, username: null }))
+      .mockResolvedValue(ok({ username: 'newname', is_public: true }))
+
+    vi.spyOn(api, 'post').mockResolvedValueOnce(
+      ok({ ...sampleProfile, username: 'newname' }),
+    )
+
+    vi.spyOn(api, 'patch').mockResolvedValueOnce(
+      ok({ ...sampleProfile, username: 'newname' }),
+    )
+
+    const { refreshFn } = renderPage()
+
+    await waitFor(() =>
+      expect(screen.getByTestId('profile-settings-page')).toBeInTheDocument(),
+    )
+
+    const usernameInput = screen.getByTestId('username-input')
+    await user.type(usernameInput, 'newname')
+
+    await user.click(screen.getByTestId('save-button'))
+
+    await waitFor(() =>
+      expect(screen.getByTestId('toast')).toHaveTextContent(/saved/i),
+    )
+
+    expect(refreshFn).toHaveBeenCalledTimes(1)
+  })
+
   it('shows a friendly error when claiming a taken username', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
 
