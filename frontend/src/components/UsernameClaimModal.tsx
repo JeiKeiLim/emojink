@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api } from '../contexts/AuthContext'
 import { useToast } from '../contexts/ToastContext'
+import { PUBLIC_HOST } from '../config'
 
 const USERNAME_REGEX = /^[a-z0-9_]{3,20}$/
 
@@ -132,7 +133,7 @@ export default function UsernameClaimModal({ onClaimed, onDismiss }: Props) {
         >
           This unlocks your public profile at
           <br />
-          <code style={{ color: '#7c6eb0' }}>localhost:8080/@yourname</code>
+          <code style={{ color: '#7c6eb0' }}>{PUBLIC_HOST}/@yourname</code>
         </p>
 
         <label

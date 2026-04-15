@@ -6,6 +6,7 @@ import Confetti from '../components/Confetti'
 import CopyButton from '../components/CopyButton'
 import EmojiRain from '../components/EmojiRain'
 import ShareCard from '../components/ShareCard'
+import { PUBLIC_HOST } from '../config'
 
 type Expiration = '1h' | '24h' | '7d' | '30d' | null
 const EXPIRATION_OPTIONS: { label: string; value: Expiration }[] = [
@@ -74,7 +75,7 @@ export default function DashboardPage() {
     setShowShareCard(false)
   }
 
-  const fullUrl = result ? `localhost:8080/${result.emoji_code}` : ''
+  const fullUrl = result ? `${PUBLIC_HOST}/${result.emoji_code}` : ''
 
   return (
     <>

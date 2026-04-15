@@ -10,7 +10,7 @@ Layout:
 - Destination title bottom-left 40px, wrapped to 2 lines with ellipsis
 - Stats line "{clicks} clicks · {reactions} reactions · @{username}" 20px
 - QR code bottom-right (180x180) encoding
-  ``https://localhost:8080/{emoji}``
+  ``https://<PUBLIC_HOST>/{emoji}``
 
 Scenario A10 / harness iron law 19: the emoji render step is wrapped in
 ``try/except``. If Pillow can't rasterize the color emoji (missing font,
@@ -34,7 +34,9 @@ CARD_HEIGHT = 628
 STATIC_FONTS_DIR = Path(__file__).resolve().parent.parent / "static" / "fonts"
 NOTO_COLOR_EMOJI_PATH = STATIC_FONTS_DIR / "NotoColorEmoji.ttf"
 
-PUBLIC_BASE_URL = "https://localhost:8080"
+from app.config import settings
+
+PUBLIC_BASE_URL = f"https://{settings.PUBLIC_HOST}"
 
 GRADIENT_STOPS = (
     (0xE8, 0x5D, 0x75),  # coral  #e85d75

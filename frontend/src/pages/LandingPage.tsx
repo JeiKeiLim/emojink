@@ -4,6 +4,7 @@ import { api, useAuth } from '../contexts/AuthContext'
 import { useProfile } from '../contexts/ProfileContext'
 import CopyButton from '../components/CopyButton'
 import ShareCardModal from '../components/ShareCardModal'
+import { PUBLIC_HOST } from '../config'
 
 const FUN_FACTS = [
   '🧠 The average link is clicked 2.7 times before being forgotten forever.',
@@ -17,7 +18,7 @@ const FUN_FACTS = [
 ]
 
 const BOUNCING_EMOJI = ['🔗', '✨', '🚀']
-const LINK_BASE = 'localhost:8080'
+const LINK_BASE = PUBLIC_HOST
 
 type Phase = 'idle' | 'creating' | 'candidate' | 'confirming' | 'confirmed'
 

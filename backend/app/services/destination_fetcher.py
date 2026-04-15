@@ -35,7 +35,7 @@ logger = logging.getLogger(__name__)
 MAX_BYTES = 524_288  # 512 KB
 REQUEST_TIMEOUT = 5.0
 MAX_REDIRECTS = 5
-USER_AGENT = "Emojink/2.0 (+https://localhost)"
+USER_AGENT = "Emojink/2.0 (+https://github.com/emojink/emojink)"
 TITLE_MAX_CHARS = 200
 
 # SSRF blocklist — see iron law 11 and scenario A6.

@@ -6,8 +6,9 @@ import ReactionsStrip, {
   type ReactionCounts,
 } from '../components/ReactionsStrip'
 import ShareCardModal from '../components/ShareCardModal'
+import { PUBLIC_HOST } from '../config'
 
-const LINK_BASE = 'localhost:8080'
+const LINK_BASE = PUBLIC_HOST
 
 interface Creator {
   username: string | null

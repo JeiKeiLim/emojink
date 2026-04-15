@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../contexts/AuthContext'
 import { useProfile } from '../contexts/ProfileContext'
 import { useToast } from '../contexts/ToastContext'
+import { PUBLIC_HOST } from '../config'
 
 const CURATED_AVATARS = ['😎', '🍕', '🦄', '🐙', '🌈', '🚀', '🎨', '🔥']
 
@@ -176,11 +177,11 @@ export default function ProfileSettingsPage() {
       case 'invalid':
         return `✗ ${availability.reason}`
       case 'available':
-        return `✓ Available — localhost:8080/@${username.trim().toLowerCase()}`
+        return `✓ Available — ${PUBLIC_HOST}/@${username.trim().toLowerCase()}`
       case 'taken':
         return '✗ Username already taken'
       case 'current':
-        return `✓ Your current username — localhost:8080/@${username.trim().toLowerCase()}`
+        return `✓ Your current username — ${PUBLIC_HOST}/@${username.trim().toLowerCase()}`
       case 'unknown':
         return "— couldn't check availability"
     }
