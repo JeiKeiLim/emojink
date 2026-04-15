@@ -17,7 +17,7 @@
 - All database access goes through SQLAlchemy models — no raw SQL in route handlers
 - Redis is a cache only — PostgreSQL is the source of truth for all data
 - Emoji code generation is a backend-only concern — frontend never generates codes
-- All containers communicate via Docker internal network — only nginx exposes port 8080
+- All containers communicate via Docker internal network — only nginx exposes the public port (configurable via NGINX_HOST_PORT)
 - Frontend is built to static files and served by nginx — no Node.js server in production
 
 ## Code Principles
@@ -30,7 +30,7 @@
 - Environment variables for all configuration (DATABASE_URL, REDIS_URL, JWT_SECRET, etc.)
 
 ## Danger Zones (do not modify)
-- `docker-compose.yml` port mappings (8080 is contractual with user's port forwarding)
+- `docker-compose.yml` service definitions (port mappings now read from .env with localhost:8080 default) — do not hardcode environment-specific values back into compose
 - `alembic/versions/` — never delete or modify existing migration files, only add new ones
 - `.tenet/` — never modify from dev jobs
 - `nginx/nginx.conf` routing rules for /api/* and /{emoji} — changing these breaks the single-entry-point architecture
@@ -46,3 +46,4 @@
 8. Docker volumes persist PostgreSQL and Redis data across container restarts
 9. The curated emoji set contains only single-codepoint emoji (no ZWJ, no skin tones, no flags)
 10. DESIGN.md is read before any frontend job — visual consistency is mandatory
+22. Public host and ports are configured via .env (PUBLIC_HOST, NGINX_HOST_PORT, etc.) with localhost:8080 as the default. Do NOT hardcode hostnames or ports in production source.
