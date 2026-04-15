@@ -18,7 +18,7 @@ import { test, expect } from '@playwright/test';
 //   9. count GET /api/users/*/badges requests
 //  10. report counts
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:8080';
 
 test('badge-wiring retry: walkthrough with no duplicate toasts / no N+1 badges fetch', async ({ page }) => {
   // --- Step 9 setup: tally every /api/users/{id}/badges GET up front. ---

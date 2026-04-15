@@ -7,6 +7,7 @@ import { AuthProvider, api } from '../contexts/AuthContext'
 import { ProfileProvider } from '../contexts/ProfileContext'
 import { ToastProvider } from '../contexts/ToastContext'
 import type { Profile } from '../contexts/ProfileContext'
+import { PUBLIC_HOST } from '../config'
 
 vi.mock('../contexts/ProfileContext', async () => {
   const actual = await vi.importActual<typeof import('../contexts/ProfileContext')>('../contexts/ProfileContext')
@@ -208,7 +209,7 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
     expect(screen.getByTestId('copy-button')).toBeInTheDocument()
     expect(screen.getByTestId('confirmed-success')).toHaveTextContent('🐙🎨')
     expect(screen.getByTestId('confirmed-success')).toHaveTextContent(
-      'localhost:8080/🐙🎨',
+      `${PUBLIC_HOST}/🐙🎨`,
     )
   })
 
@@ -252,7 +253,7 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
 
     await waitFor(() =>
       expect(navigator.clipboard.writeText).toHaveBeenCalledWith(
-        'localhost:8080/🐙🎨',
+        `${PUBLIC_HOST}/🐙🎨`,
       ),
     )
 
@@ -267,7 +268,7 @@ describe('LandingPage candidate → reroll → confirm flow', () => {
     )
     expect(screen.queryByTestId('candidate-preview')).not.toBeInTheDocument()
     expect(screen.getByTestId('confirmed-success')).toHaveTextContent(
-      'localhost:8080/🐙🎨',
+      `${PUBLIC_HOST}/🐙🎨`,
     )
   })
 

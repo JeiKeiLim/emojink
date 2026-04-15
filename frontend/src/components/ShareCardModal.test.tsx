@@ -3,6 +3,7 @@ import { render, screen, waitFor, act } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ShareCardModal from './ShareCardModal'
 import { ToastProvider } from '../contexts/ToastContext'
+import { PUBLIC_HOST } from '../config'
 
 function renderModal(
   overrides: Partial<React.ComponentProps<typeof ShareCardModal>> = {},
@@ -11,7 +12,7 @@ function renderModal(
   const props: React.ComponentProps<typeof ShareCardModal> = {
     linkId: '00000000-0000-4000-8000-000000000001',
     emojiCode: '🐙🎨',
-    shortUrl: 'localhost:8080/🐙🎨',
+    shortUrl: `${PUBLIC_HOST}/🐙🎨`,
     destinationTitle: 'Octopus Neural Networks',
     isOpen: true,
     onClose,

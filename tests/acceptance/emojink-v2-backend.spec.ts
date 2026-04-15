@@ -4,7 +4,7 @@ import { test, expect, request } from '@playwright/test';
 // These tests exercise the new HTTP endpoints directly without a browser.
 // They are expected to FAIL until the corresponding jobs are complete.
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:8080';
 
 async function registerAndLogin(apiRequest: any, email: string, password = 'testpass123') {
   await apiRequest.post(`${BASE_URL}/api/auth/register`, { data: { email, password } });

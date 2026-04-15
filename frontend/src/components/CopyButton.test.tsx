@@ -3,9 +3,10 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import CopyButton from './CopyButton'
 import { ToastProvider } from '../contexts/ToastContext'
+import { PUBLIC_HOST } from '../config'
 
 function renderCopyButton(props: Partial<React.ComponentProps<typeof CopyButton>> = {}) {
-  const url = props.url ?? 'localhost:8080/🎉🔗✨'
+  const url = props.url ?? `${PUBLIC_HOST}/🎉🔗✨`
   return render(
     <ToastProvider>
       <CopyButton url={url} {...props} />
@@ -27,7 +28,7 @@ describe('CopyButton', () => {
 
   it('writes the provided url to the clipboard when clicked', async () => {
     const writeSpy = vi.spyOn(navigator.clipboard, 'writeText')
-    const url = 'localhost:8080/🐙🔥🌮'
+    const url = `${PUBLIC_HOST}/🐙🔥🌮`
     renderCopyButton({ url })
 
     const btn = screen.getByRole('button', { name: /copy/i })
@@ -39,7 +40,7 @@ describe('CopyButton', () => {
 
   it('shows success feedback (✓ + toast) after a successful copy', async () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
-    renderCopyButton({ url: 'localhost:8080/abc' })
+    renderCopyButton({ url: `${PUBLIC_HOST}/abc` })
 
     const btn = screen.getByRole('button', { name: /copy/i })
     await userEvent.click(btn)
@@ -54,7 +55,7 @@ describe('CopyButton', () => {
   it('invokes the onCopied callback after a successful copy', async () => {
     vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
     const onCopied = vi.fn()
-    renderCopyButton({ url: 'localhost:8080/xyz', onCopied })
+    renderCopyButton({ url: `${PUBLIC_HOST}/xyz`, onCopied })
 
     await userEvent.click(screen.getByRole('button', { name: /copy/i }))
 
@@ -72,7 +73,7 @@ describe('CopyButton', () => {
       configurable: true,
       writable: true,
     })
-    const url = 'localhost:8080/fallback'
+    const url = `${PUBLIC_HOST}/fallback`
     renderCopyButton({ url })
 
     await userEvent.click(screen.getByRole('button', { name: /copy/i }))

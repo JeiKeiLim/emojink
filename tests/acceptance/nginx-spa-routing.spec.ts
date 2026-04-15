@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 // Verifies /@{username} and /p/{emoji} route to the React SPA, while the emoji
 // catchall /{emoji_code} still reaches the backend.
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:8080';
 
 test.describe('nginx SPA routing (iron law 20)', () => {
   test('GET /@foo returns SPA index.html with React root div (200)', async ({ request }) => {

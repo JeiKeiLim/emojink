@@ -1,6 +1,6 @@
 import { test, expect, Page } from '@playwright/test';
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:8080';
 
 interface AuthInfo { email: string; userId: string; token: string }
 

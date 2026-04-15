@@ -4,7 +4,7 @@ import { test, expect, request } from '@playwright/test';
 // Bypasses SignupPage (which has a separate test-helper bug) by
 // registering via API and injecting the token into localStorage.
 
-const BASE = 'http://localhost:8080';
+const BASE = process.env.BASE_URL ?? 'http://localhost:8080';
 
 async function authedSession(page: any) {
   const api = await request.newContext();

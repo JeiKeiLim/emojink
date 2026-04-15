@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 // success screen) and PublicLinkPage (/p/:emoji). Uses UI to drive the
 // candidate → confirm flow on the landing page.
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:8080';
 
 async function goHomeWithRouteAuth(page: Page) {
   // The candidate flow on LandingPage requires auth, but putting a token in

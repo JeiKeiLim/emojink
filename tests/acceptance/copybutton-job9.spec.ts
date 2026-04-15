@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 // (2) My Links rows, (3) Trending rows — bypassing the broken signup form by
 // registering via API and injecting the token into localStorage.
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:8080';
 
 async function authenticate(page: Page): Promise<{ token: string; email: string }> {
   const email = `cb-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@test.com`;

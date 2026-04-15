@@ -29,8 +29,7 @@ import { test, expect } from '@playwright/test';
 // /api/health with a connection-refused skip (so docker-down runs don't
 // poison the suite but a 4xx/5xx still fails loud).
 
-const DEFAULT_BASE_URL = 'http://localhost:8080';
-const BASE_URL = process.env.GOLDEN_PATH_BASE_URL ?? DEFAULT_BASE_URL;
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:8080';
 
 test.describe.serial('acceptance-golden-path', () => {
   test('authed user can complete the full social loop end to end', async ({

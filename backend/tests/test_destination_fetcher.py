@@ -283,7 +283,7 @@ async def test_fetch_metadata_parses_title_and_og_image() -> None:
     assert captured["timeout"] == 5.0
     assert captured["follow_redirects"] is True
     assert captured["max_redirects"] == 5
-    assert captured["headers"]["User-Agent"] == "Emojink/2.0 (+https://localhost)"
+    assert captured["headers"]["User-Agent"] == "Emojink/2.0 (+https://github.com/emojink/emojink)"
 
 
 async def test_fetch_metadata_truncates_title_to_200_chars() -> None:

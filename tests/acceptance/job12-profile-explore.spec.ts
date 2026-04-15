@@ -1,14 +1,14 @@
 import { test, expect, Page } from '@playwright/test';
 
 // Layer 2 exploratory E2E for job-12 (profile-settings-and-public-profile).
-// These tests drive the live stack on nginx:8080 through the real UI and
+// These tests drive the live stack through the real UI and
 // assert the behavior described in the job scope + spec §F8/§F9.
 //
 // They deliberately use the data-testid attributes that the current
 // implementation exposes — the older emojink-v2-frontend.spec.ts uses
 // `input[name=...]` selectors that never matched the actual DOM.
 
-const BASE_URL = 'http://localhost:8080';
+const BASE_URL = process.env.BASE_URL ?? 'http://localhost:8080';
 
 async function signupAndLogin(page: Page): Promise<{ email: string }> {
   const email = `j12-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@test.com`;
