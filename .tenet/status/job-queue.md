@@ -1,6 +1,6 @@
 # Job Queue
 
-Updated: 2026-04-14T22:57:02.615Z
+Updated: 2026-04-14T23:52:51.938Z
 
 - [!] de6e7028 — 198ms !! Not inside a trusted directory and --skip-git-repo-check was not specified.
 
@@ -170,3 +170,4 @@ Updated: 2026-04-14T22:57:02.615Z
 - [x] test_critic for public-link-page-creator-link — 1m 1s
 - [x] playwright_eval for public-link-page-creator-link — 1m 12s
 - [x] wiring-4a-test-fix — 1m 20s
+- [~] sanitize-personal-info-for-public-repo — 14ms

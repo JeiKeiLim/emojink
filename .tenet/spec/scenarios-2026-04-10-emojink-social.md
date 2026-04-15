@@ -7,18 +7,18 @@ Date: 2026-04-10
 ### S1. Copy link, everywhere
 **Given** a user on the landing success screen with a freshly created link 🐙🎨
 **When** they click the "Copy" button
-**Then** `localhost:8080/🐙🎨` is written to the clipboard, a "Copied!" toast appears for 1.5s, and the button briefly changes color.
+**Then** `<PUBLIC_HOST>/🐙🎨` is written to the clipboard, a "Copied!" toast appears for 1.5s, and the button briefly changes color.
 **And** the same behavior works on My Links rows, Trending rows, the Share Card modal, and `/p/🐙🎨`.
 
 ### S2. Rich link preview in a chat app
-**Given** a user shares `https://localhost:8080/🐙🎨` in a Slack channel
+**Given** a user shares `https://<PUBLIC_HOST>/🐙🎨` in a Slack channel
 **When** Slack's unfurler fetches the URL
 **Then** Slack's bot receives HTML with `og:title`, `og:description`, `og:image` (pointing to `/api/share/{id}/card.png`), and `twitter:card=summary_large_image`
 **And** the preview shows a pretty card with the emoji, destination title, and click count.
 **And** the same card unfurls correctly in Discord, X, iMessage, and Facebook.
 
 ### S3. Interstitial reaction page
-**Given** a human visits `https://localhost:8080/🐙🎨`
+**Given** a human visits `https://<PUBLIC_HOST>/🐙🎨`
 **When** the page loads
 **Then** an HTML interstitial renders in < 800ms showing the emoji, destination title, click count, creator, reaction buttons, and a 1.5s countdown
 **And** after 1.5s, JavaScript redirects to the original URL via `window.location.replace()`

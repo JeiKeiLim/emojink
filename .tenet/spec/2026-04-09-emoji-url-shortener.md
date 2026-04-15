@@ -3,7 +3,7 @@
 Date: 2026-04-09
 
 ## Purpose
-Build a public-facing emoji URL shortener that transforms long URLs into fun, shareable emoji-based short links. The service emphasizes viral moments through playful animations, shareable visual cards, and a trending leaderboard. Self-hosted via Docker Compose at localhost:8080.
+Build a public-facing emoji URL shortener that transforms long URLs into fun, shareable emoji-based short links. The service emphasizes viral moments through playful animations, shareable visual cards, and a trending leaderboard. Self-hosted via Docker Compose at <PUBLIC_HOST>.
 
 ## Tech Stack
 - **Backend**: Python 3.12+ with FastAPI, Uvicorn (ASGI server)
@@ -96,7 +96,7 @@ Playful Pastel with ADHD-level chaos energy. See `.tenet/DESIGN.md` for full des
 
 ## Docker Compose Architecture
 ```
-nginx (port 8080:80)
+nginx (port <PORT>:80)
   ├── /* → React static files (built into nginx container)
   ├── /api/* → proxy_pass to backend:8000
   └── /{emoji} → proxy_pass to backend:8000

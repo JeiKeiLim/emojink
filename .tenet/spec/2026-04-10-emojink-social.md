@@ -52,7 +52,7 @@ Jinja2 is used for HTML template rendering. Static assets (CSS, any JS) are inli
 
 ### F4. Destination metadata fetching
 When a link is created (or on first interstitial render for legacy links), the backend fetches the destination URL in a background task:
-- `httpx.get(url, timeout=5s, follow_redirects=True, max_redirects=5)` with a polite User-Agent: `Emojink/2.0 (+https://localhost)`
+- `httpx.get(url, timeout=5s, follow_redirects=True, max_redirects=5)` with a polite User-Agent: `Emojink/2.0 (+https://<PUBLIC_HOST>)`
 - Parse HTML with `selectolax` to extract `<title>` and `og:image`
 - Store in `links.destination_title` (max 200 chars, HTML-escaped at render time) and `links.destination_og_image` (URL)
 - On fetch failure (timeout, 404, non-HTML): fallback to hostname + path as title, no og_image. Never blocks link creation.

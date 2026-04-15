@@ -279,7 +279,7 @@
     <div class="result-card" id="result">
       <div class="result-badge">YOUR LINK IS ALIVE!</div>
       <div class="emoji-display" id="resultEmoji">&#x1F43B;&#x1F352;&#x26A1;</div>
-      <div class="full-url-display" id="resultUrl">localhost:8080/&#x1F43B;&#x1F352;&#x26A1;</div>
+      <div class="full-url-display" id="resultUrl"><PUBLIC_HOST>/&#x1F43B;&#x1F352;&#x26A1;</div>
       <br>
       <button class="btn-copy" id="copyBtn" onclick="copyLink()">Copy to Clipboard &#x1F4CB;</button>
       <div class="result-meta">Created just now &middot; Never expires</div>
@@ -447,7 +447,7 @@ function createLink() {
   const set = emojiSets[Math.floor(Math.random() * emojiSets.length)];
   const emoji = set.join('');
   document.getElementById('resultEmoji').textContent = emoji;
-  document.getElementById('resultUrl').textContent = 'localhost:8080/' + emoji;
+  document.getElementById('resultUrl').textContent = '<PUBLIC_HOST>/' + emoji;
   document.getElementById('result').classList.add('show');
   fireConfetti();
 }

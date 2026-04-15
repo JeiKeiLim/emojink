@@ -67,7 +67,7 @@ e2e-3: Integration: Full E2E ─────────────────
   - `frontend/` directory with React+TS+Vite scaffold (Dockerfile)
   - `nginx/nginx.conf` with routing rules for /api/*, /{emoji}, and static files
   - All services start with `docker compose up --build`
-- **Verification**: `docker compose up --build` succeeds, nginx responds on port 8080, backend healthcheck at /api/health returns 200
+- **Verification**: `docker compose up --build` succeeds, nginx responds on port <PORT>, backend healthcheck at /api/health returns 200
 
 ### job-2: Database Models + Migrations
 - **Type**: dev
@@ -241,4 +241,4 @@ e2e-3: Integration: Full E2E ─────────────────
 ### Docker Network
 - All services on default `emojink_default` bridge network
 - Service names as hostnames: `backend`, `postgres`, `redis`
-- Only nginx exposes port 8080 to host
+- Only nginx exposes port <PORT> to host

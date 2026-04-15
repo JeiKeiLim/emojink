@@ -5,17 +5,17 @@ Date: 2026-04-09
 ## Scenarios (Success)
 
 ### S1: New user signup and first link creation
-1. User visits localhost:8080
+1. User visits <PUBLIC_HOST>
 2. Clicks "Sign Up", enters email "alice@example.com" and password "mypassword1"
 3. Account is created, user is redirected to dashboard
 4. Pastes "https://docs.google.com/spreadsheets/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms/edit"
 5. Selects "Never" expiration, clicks "Make Magic"
-6. Confetti animation fires, emoji link (e.g. localhost:8080/🐻🍒⚡) is displayed
+6. Confetti animation fires, emoji link (e.g. <PUBLIC_HOST>/🐻🍒⚡) is displayed
 7. User clicks "Copy to Clipboard" — link is in clipboard
 8. Expected: link exists in "My Links" dashboard, click count starts at 0
 
 ### S2: Emoji link redirect works
-1. Any person (authenticated or not) visits localhost:8080/🐻🍒⚡ in a browser
+1. Any person (authenticated or not) visits <PUBLIC_HOST>/🐻🍒⚡ in a browser
 2. Browser sends percent-encoded request to server
 3. Server decodes emoji, looks up in Redis (cache hit) or PostgreSQL (cache miss)
 4. Returns 302 redirect to the original URL

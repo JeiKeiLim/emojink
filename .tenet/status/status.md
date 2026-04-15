@@ -1,14 +1,18 @@
 # Tenet Status
 
-Updated: 2026-04-14T22:57:02.615Z
+Updated: 2026-04-14T23:52:51.938Z
 
 | Metric | Count |
 |--------|-------|
-| Completed | 149 / 167 |
-| Running | 0 |
+| Completed | 149 / 168 |
+| Running | 1 |
 | Pending | 13 |
 | Failed | 5 |
 | Blocked | 0 |
+
+## Currently Running
+
+- [~] sanitize-personal-info-for-public-repo — 14ms
 
 ## Failed
 

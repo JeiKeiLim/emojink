@@ -24,7 +24,7 @@ Rounds: 2
    > Web UI (browser) — a fun, colorful web page where users paste a URL and get an emoji link back.
 
 4. **[Technical Constraints]** What tech stack?
-   > Backend: Python FastAPI. Frontend: React with TypeScript. Deployment: Docker Compose. Domain: localhost:8080.
+   > Backend: Python FastAPI. Frontend: React with TypeScript. Deployment: Docker Compose. Domain: <PUBLIC_HOST>.
 
 5. **[Data]** What database?
    > Redis + PostgreSQL. Redis for fast redirect lookups and caching, PostgreSQL for persistent storage and analytics.
@@ -54,7 +54,7 @@ Rounds: 2
 - Public-facing emoji URL shortener service
 - FastAPI (Python) backend + React (TypeScript) frontend
 - Redis + PostgreSQL dual-store architecture
-- Docker Compose deployment on localhost:8080
+- Docker Compose deployment on <PUBLIC_HOST>
 - Auto-generated variable-length emoji codes (2-5 emojis, retry on collision)
 - Email/password user accounts + IP rate limiting
 - Fun viral UX: animations, sounds, shareable cards, leaderboards
@@ -108,4 +108,4 @@ Rounds: 2
 - None — all gaps resolved.
 
 ## Summary
-Build a public-facing emoji URL shortener that turns any URL into a fun emoji-based short link. Users sign up with email/password (min 8 chars, no reset flow), paste a URL, and get an auto-generated emoji code (2-5 emojis from a curated ~200 URL-safe set, variable-length with retry on collision). The service features confetti animations, sound effects, shareable visual cards, and a trending leaderboard. Users can manage their links via a dashboard with one-click copy-to-clipboard. Analytics include click counts over time, referrer/device info, and geographic heatmaps — retained forever. Links can expire on preset durations (1h, 24h, 7d, 30d, never). Rate limits: 50 links/hour/user, 300 redirects/min/IP. Tech stack: FastAPI (Python) + React (TypeScript) + Redis + PostgreSQL, all self-contained in Docker Compose, served at localhost:8080.
+Build a public-facing emoji URL shortener that turns any URL into a fun emoji-based short link. Users sign up with email/password (min 8 chars, no reset flow), paste a URL, and get an auto-generated emoji code (2-5 emojis from a curated ~200 URL-safe set, variable-length with retry on collision). The service features confetti animations, sound effects, shareable visual cards, and a trending leaderboard. Users can manage their links via a dashboard with one-click copy-to-clipboard. Analytics include click counts over time, referrer/device info, and geographic heatmaps — retained forever. Links can expire on preset durations (1h, 24h, 7d, 30d, never). Rate limits: 50 links/hour/user, 300 redirects/min/IP. Tech stack: FastAPI (Python) + React (TypeScript) + Redis + PostgreSQL, all self-contained in Docker Compose, served at <PUBLIC_HOST>.
